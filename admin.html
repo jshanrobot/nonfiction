@@ -276,6 +276,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
     var editableSelectors = [
       '#md h2','#promo h2','#read h2','#today h2','.secret h2',
+      '#promo .sub','#read .sub',
       '#mdGrid .mdcard .av','#mdGrid .mdcard b','#mdGrid .mdcard p',
       '#promoMain .tile b','#promoMain .tile p',
       '#notesBox .nt small','#notesBox .nt .msg',
@@ -411,7 +412,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
 
   function applyStaticTextEdits(freshDoc, doc){
-    ['#md h2','#promo h2','#read h2','#today h2','.secret h2','.secret .sub','.secret .btn'].forEach(function(sel){
+    ['#md h2','#promo h2','#read h2','#today h2','.secret h2','.secret .sub','.secret .btn','#promo .sub','#read .sub'].forEach(function(sel){
       var liveEl = doc.querySelector(sel), freshEl = freshDoc.querySelector(sel);
       if(liveEl && freshEl) freshEl.innerHTML = liveEl.innerHTML;
     });
