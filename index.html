@@ -46,8 +46,13 @@ h2{font-size:clamp(20px,5vw,28px)}
 .sub{margin:14px auto 0;max-width:480px;text-align:center;color:var(--ink-2);font-size:15px}
 .sample{font-size:11px;color:var(--ink-3);text-align:center;margin-top:10px}
 
-/* ---------- 헤더 (이미지 자리) ---------- */
-.heroimg{width:100%;aspect-ratio:16/7;border-radius:0 0 28px 28px;background:var(--bg-soft);display:grid;place-items:center;overflow:hidden;position:relative}
+/* ---------- 웹/모바일 전환 버튼 ---------- */
+.viewtoggle{position:fixed;top:12px;right:12px;z-index:30;display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.vtbtn{border:0;background:transparent;color:var(--ink-2);font-size:12px;font-weight:700;padding:7px 13px;border-radius:999px;white-space:nowrap}
+.vtbtn.active{background:var(--blue);color:var(--on-blue)}
+
+/* ---------- 헤더 (이미지 자리, 기존 대비 세로 절반) ---------- */
+.heroimg{width:100%;aspect-ratio:32/7;border-radius:0 0 28px 28px;background:var(--bg-soft);display:grid;place-items:center;overflow:hidden;position:relative}
 .heroimg img{width:100%;height:100%;object-fit:cover;display:block}
 .heroimg .ph{color:var(--ink-3);font-size:13px;font-weight:700;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .heroimg .ph span{font-size:30px}
@@ -132,9 +137,37 @@ h2{font-size:clamp(20px,5vw,28px)}
 
 footer{margin-top:64px;padding-block:28px;text-align:center;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line)}
 @media(max-width:380px){.mdcard p{font-size:10.5px}.nt{font-size:18px}}
+
+/* ---------- 웹 레이아웃 (data-view="web") ---------- */
+body[data-view="web"] .wrap{max-width:1140px}
+body[data-view="web"] section{padding-block:72px 8px}
+body[data-view="web"] h1{font-size:40px}
+body[data-view="web"] h2{font-size:30px}
+body[data-view="web"] .sub{max-width:620px;font-size:16px}
+body[data-view="web"] .mdgrid{grid-template-columns:repeat(4,1fr);gap:18px}
+body[data-view="web"] .mdcard{padding:28px 14px 22px}
+body[data-view="web"] .mdcard .av{width:76px;height:76px;font-size:36px}
+body[data-view="web"] .promo-main{max-width:760px;margin-inline:auto}
+body[data-view="web"] .notes2{grid-template-columns:repeat(4,1fr);gap:16px;max-width:980px;margin-inline:auto}
+body[data-view="web"] .goods2{grid-template-columns:repeat(4,1fr);gap:16px;max-width:980px;margin-inline:auto}
+body[data-view="web"] .readvert{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+body[data-view="web"] .readvert .rd{flex-direction:column}
+body[data-view="web"] .readvert .rcover{width:100%;min-height:260px}
+body[data-view="web"] .todaypage{grid-template-columns:repeat(4,1fr);gap:16px}
+body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36px}
+@media(max-width:860px){
+  body[data-view="web"] .mdgrid,body[data-view="web"] .notes2,body[data-view="web"] .goods2,body[data-view="web"] .todaypage{grid-template-columns:repeat(2,1fr)}
+  body[data-view="web"] .readvert{grid-template-columns:1fr}
+  body[data-view="web"] .readvert .rd{flex-direction:row}
+  body[data-view="web"] .readvert .rcover{width:160px;min-height:213px}
+}
 </style>
 </head>
 <body>
+<div class="viewtoggle" id="viewToggle">
+  <button type="button" class="vtbtn" data-set="mobile">📱 모바일</button>
+  <button type="button" class="vtbtn" data-set="web">🖥 웹</button>
+</div>
 <header class="heroimg" id="hero">
   <svg viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="책을 펼쳐 든 비문학 테마 일러스트" style="width:100%;height:100%;display:block">
     <rect width="1600" height="700" fill="var(--blue-tint)"/>
@@ -207,6 +240,27 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:12px;color
 <script>
 (function(){
   var $=function(s){return document.querySelector(s)};
+
+  /* ---------- 웹/모바일 보기 전환 ---------- */
+  (function(){
+    var saved=null;
+    try{saved=localStorage.getItem('nf_view')}catch(e){}
+    var mode=saved||(window.innerWidth>=900?'web':'mobile');
+    function apply(m){
+      document.body.setAttribute('data-view',m);
+      document.querySelectorAll('#viewToggle .vtbtn').forEach(function(b){
+        b.classList.toggle('active',b.getAttribute('data-set')===m);
+      });
+    }
+    apply(mode);
+    document.querySelectorAll('#viewToggle .vtbtn').forEach(function(b){
+      b.addEventListener('click',function(){
+        var m=b.getAttribute('data-set');apply(m);
+        try{localStorage.setItem('nf_view',m)}catch(e){}
+      });
+    });
+  })();
+
   var MDS={h:{e:'🐬',n:'인문 MD',line:'깊이 있는 이야기를 천천히 음미하는 당신, 느긋한 교양 수집가!'},
            p:{e:'🐻',n:'정치사회 MD',line:'세상의 결을 읽고 싶은 당신, 성실하게 게으른 관찰자!'},
            s:{e:'🐧',n:'과학 MD',line:'궁금한 건 귀엽게 파고드는 당신, 호기심 탐험가!'}};
