@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>비문학 MD 관리도구</title>
+<style>
+:root{--bg:#F4F6FB;--panel:#FFFFFF;--line:#E3E8F2;--ink:#16213B;--ink-2:#5B6782;--accent:#2F6FED;--accent-ink:#FFFFFF}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink)}
+header.top{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+header.top h1{font-size:16px;margin:0;white-space:nowrap}
+.devtabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.devtabs button{border:0;background:var(--panel);color:var(--ink-2);font:inherit;font-weight:700;font-size:13px;padding:8px 16px;cursor:pointer}
+.devtabs button.active{background:var(--accent);color:var(--accent-ink)}
+.spacer{flex:1}
+.btn{border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+main{display:flex;gap:0;align-items:flex-start}
+#panel{width:380px;flex:none;max-height:calc(100vh - 56px);overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px 60px}
+#previewWrap{flex:1;min-width:0;padding:22px;display:flex;justify-content:center}
+#previewHost{position:relative;width:100%;max-width:1180px}
+.preview-frame{width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 10px 30px rgba(16,30,70,.08)}
+.preview-frame.mobileframe{max-width:420px;margin:0 auto;display:block;height:850px}
+.preview-frame.webframe{height:1600px}
+details.group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#FBFCFF}
+details.group>summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:13.5px;list-style:none}
+details.group>summary::-webkit-details-marker{display:none}
+details.group>summary::before{content:'▸ ';color:var(--accent)}
+details.group[open]>summary::before{content:'▾ '}
+.row{display:flex;align-items:center;gap:8px;padding:6px 12px}
+.row label{flex:1;font-size:12.5px;color:var(--ink-2)}
+.row input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-radius:6px;padding:0;background:none}
+.row input[type=range]{width:110px}
+.row input[type=text]{width:110px;font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.row .val{width:40px;font-size:11px;color:var(--ink-2);text-align:right}
+.hint{font-size:11px;color:#97A0B8;padding:0 12px 8px}
+.guide{background:#FFF7E6;border:1px solid #F4DFA0;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.7;color:#6B5312;margin-bottom:14px}
+.guide b{display:block;margin-bottom:4px;color:#7A4B12}
+.content-field{padding:6px 12px}
+.content-field label{display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px}
+.content-field input[type=text]{width:100%;font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
+@media(max-width:980px){
+  main{flex-direction:column}
+  #panel{width:100%;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+  #previewWrap{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>📚 비문학 MD 관리도구</h1>
+  <div class="devtabs">
+    <button type="button" id="tabWeb" class="active">웹</button>
+    <button type="button" id="tabMobile">모바일</button>
+  </div>
+  <div class="spacer"></div>
+  <button type="button" class="btn ghost" id="btnReset">이 화면 초기화</button>
+  <button type="button" class="btn primary" id="btnExport">HTML 다운로드</button>
+</header>
+<main>
+  <div id="panel">
+    <div class="guide">
+      <b>사용법</b>
+      미리보기 화면에서 글자를 직접 클릭해 수정하고, 사진 위에 마우스를 올려 "📷 사진 변경"이 보이면 클릭해서 새 이미지로 바꿀 수 있어요.
+      아래 패널에서는 각 요소의 배경색·글자색·크기를 따로 지정할 수 있습니다. 완료되면 위의 "HTML 다운로드" 버튼으로 최종 파일을 받으세요.
+      (웹 화면은 web.html과 index.html 두 파일에 동일하게 쓰이니, 받은 파일을 두 이름 모두로 저장해 주세요.)
+    </div>
+    <div id="controls"></div>
+  </div>
+  <div id="previewWrap"><div id="previewHost"></div></div>
+</main>
+<footer class="note">이 관리도구는 브라우저 안에서만 동작하며, 편집 중인 내용은 저장을 누르기 전까지는 어디에도 전송되지 않습니다.</footer>
+
+<script id="tpl-web" type="application/json">"<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>비문학 MD 정상영업 (웹)</title>\n<script type=\"application/json\" id=\"siteData\">\n{\n  \"heroImg\":\"\",\n  \"mds\":{\n    \"h\":{\"e\":\"🐬\",\"n\":\"인문 MD\",\"line\":\"깊이 있는 이야기를 천천히 음미하는 당신, 느긋한 교양 수집가!\"},\n    \"p\":{\"e\":\"🐻\",\"n\":\"정치사회 MD\",\"line\":\"세상의 결을 읽고 싶은 당신, 성실하게 게으른 관찰자!\"},\n    \"s\":{\"e\":\"🐧\",\"n\":\"과학 MD\",\"line\":\"궁금한 건 귀엽게 파고드는 당신, 호기심 탐험가!\"},\n    \"c\":{\"e\":\"🦉\",\"n\":\"역사 MD\",\"line\":\"지난 시간 속 이야기로 오늘을 비추는 당신, 다정한 시간 여행자!\"}\n  },\n  \"promo\":{\"t\":\"교보문고 인문교양 대상\",\"d\":\"작가·출판인·서점인이 선정한 가장 탁월한 책\",\"u\":\"https://event.kyobobook.co.kr/make/247642\",\"live\":1,\"img\":\"\"},\n  \"notes\":[\n    [\"NOTE 01\",\"오늘 아침에도 평소와 다름없이 책 상자를 열며 하루를 시작했어요. 요즘따라 비문학 코너를 찾는 분들이 부쩍 늘어서, 어떤 책을 앞쪽에 둘지 고민하는 시간이 점점 길어지고 있습니다. 책 한 권 한 권의 첫 문장을 다시 읽어보고, 이 책이 어떤 독자에게 가장 잘 어울릴지 생각하다 보면 어느새 점심시간이 훌쩍 지나가 있더라고요. 티셔츠에 새긴 한 줄도 사실 그런 마음에서 나왔어요. NONFICTION IS NOT DEAD YET이라는 문구를 처음 제안했을 때는 다들 웃었지만, 지금은 가장 많이 사랑받는 굿즈가 되었습니다. 비문학이 여전히 살아있다는 걸 작은 문장 하나로도 전할 수 있다는 사실이, 저희에게는 꽤 큰 위안이 되곤 합니다.\"],\n    [\"NOTE 02\",\"패브릭백에 쓸 문구를 정하기까지 생각보다 오래 걸렸어요. 처음에는 거창한 캐치프레이즈를 붙이려 했는데, 회의를 거듭할수록 담백한 문장이 더 오래 남는다는 걸 깨달았습니다. 그래서 고른 게 non-fiction is not dead라는 소문자 문장이에요. 가방을 들고 다니다 보면 누군가 말을 걸어올 때가 있는데, 그럴 때마다 비문학 책 한 권을 소개할 기회가 생기는 것 같아 뿌듯합니다. 가볍게 들기 좋은 크기와 색상도 신경 썼고요, 라이트그린과 브라운 두 가지 톤으로 준비했으니 취향에 맞게 골라주시면 좋겠어요. 작은 가방 하나가 비문학 책을 향한 애정을 조금 더 퍼뜨릴 수 있기를 바라는 마음으로 만들었습니다.\"],\n    [\"NOTE 03\",\"프로모션을 하나씩 준비하다 보면 매번 비슷한 고민에 빠집니다. 너무 가볍지도, 너무 무겁지도 않은 톤으로 비문학 책을 소개하고 싶은데 그 균형을 맞추는 일이 생각보다 쉽지 않더라고요. 그래도 지금까지 여섯 개의 프로모션을 준비하면서 조금씩 요령이 생긴 것 같습니다. 독자님들의 반응을 하나하나 읽어보면서 다음 기획에 반영하는 과정이 저희에게는 가장 큰 공부가 되고 있어요. 오늘도 사무실 한쪽에서는 다음 프로모션 아이디어를 놓고 작은 회의가 열리고 있습니다. 완성되는 대로 가장 먼저 이 자리에서 소개해드릴게요. 끝까지 함께 읽어주셔서 고맙습니다.\"]\n  ],\n  \"goods\":[\n    [\"논픽션 티셔츠\",\"https://contents.kyobobook.co.kr/pmtn/2026/event/tshirt_a7439f0e62d2434f9609fce7a33f7ebe.jpg\",\"표지 문구를 그대로 담은 티셔츠예요.\"],\n    [\"패브릭백 (라이트그린)\",\"https://contents.kyobobook.co.kr/pmtn/2026/event/lightgreen_f82a47f16eb749a6aaa3eb99c232c242.jpg\",\"가볍게 들기 좋은 데일리 백.\"],\n    [\"패브릭백 (브라운)\",\"https://contents.kyobobook.co.kr/pmtn/2026/event/brown_29625b20b48a4c86b25ba7e2b41f27d7.jpg\",\"차분한 톤의 에코백이에요.\"],\n    [\"논픽션 뱃지\",\"\",\"가방이나 다이어리에 달아보세요.\"]\n  ],\n  \"books\":[\n    {\"id\":\"b1\",\"isbn\":\"9791155818800\",\"pid\":\"S000218550920\",\"t\":\"길을 찾는 책 도덕경\",\"md\":\"h\",\"cat\":\"h\",\"img\":\"\"},\n    {\"id\":\"b2\",\"isbn\":\"9791169814010\",\"pid\":\"S000218683593\",\"t\":\"티무르 승전기\",\"md\":\"h\",\"cat\":\"c\",\"img\":\"\"},\n    {\"id\":\"b3\",\"isbn\":\"9791170874416\",\"pid\":\"S000219564760\",\"t\":\"고대 이집트의 밤하늘\",\"md\":\"s\",\"cat\":\"s\",\"img\":\"\"},\n    {\"id\":\"b4\",\"isbn\":\"9791171715015\",\"pid\":\"S000217600601\",\"t\":\"넥스트 씽킹\",\"md\":\"s\",\"cat\":\"s\",\"img\":\"\"},\n    {\"id\":\"b5\",\"isbn\":\"9791193591529\",\"pid\":\"S000219940524\",\"t\":\"케어리스 피플\",\"md\":\"p\",\"cat\":\"p\",\"img\":\"\"},\n    {\"id\":\"b6\",\"isbn\":\"9791194442592\",\"pid\":\"S000218668254\",\"t\":\"다극세계가 온다\",\"md\":\"p\",\"cat\":\"p\",\"img\":\"\"},\n    {\"id\":\"b7\",\"isbn\":\"9791163144625\",\"pid\":\"S000219790433\",\"t\":\"다시 전태일\",\"md\":\"p\",\"cat\":\"p\",\"img\":\"\"},\n    {\"id\":\"b8\",\"isbn\":\"9791191133400\",\"pid\":\"S000219518697\",\"t\":\"4·3, 아카이브로 본 역사\",\"md\":\"c\",\"cat\":\"c\",\"img\":\"\"}\n  ],\n  \"placeholderCovers\":[\"https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9791155819470.jpg\",\"https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9788947503396.jpg\"],\n  \"read\":[\"b5\",\"b6\",\"b7\"],\n  \"cats\":[[\"all\",\"전체\"],[\"h\",\"인문\"],[\"c\",\"역사/문화\"],[\"s\",\"과학\"],[\"p\",\"정치/사회\"]],\n  \"sd\":\"MD가 직접 쓴 해제가 이 자리에 들어가요. 표지와 제목, 짧은 해제만 간결하게 보여드립니다.\",\n  \"sb\":\"MD가 먼저 읽고 직접 쓴 해제 본문이 이 자리에 들어갑니다. 처음에는 짧게 보이고, 전문 보기를 누르면 카드 안에서 바로 펼쳐져요.\\n\\n책을 읽으며 밑줄 그은 문장, 누구에게 권하고 싶은지, 어떤 날 펼치면 좋은지를 담아 최대 3,000자까지 적을 수 있어요. 줄을 바꾸면 문단이 나뉘어 보여요.\\n\\n지금 보이는 문장은 레이아웃 확인을 위한 샘플입니다.\"\n}\n<\/script>\n<style>body{margin:0;font-size:14px}img{max-width:100%}</style>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Nanum+Pen+Script&display=swap\" rel=\"stylesheet\">\n<style>\n:root{\n  --bg:#FFFFFF; --bg-soft:#F4F7FD; --card:#FFFFFF; --ink:#16213B; --ink-2:#4B5878; --ink-3:#8A94AD;\n  --line:#E3E9F6; --blue:#2F6FED; --blue-deep:#0B3D91; --blue-tint:#EAF0FD; --blue-mark:#CFE0FF;\n  --bar:#F1F4FA; --on-blue:#FFFFFF; --note:#FFF8DC; --note-ink:#3A3321; --shadow:0 6px 20px rgba(30,58,138,.08);\n  --t1:#DCE8FF; --t2:#D6EEF7; --t3:#E4E1FA; --t4:#DDEBFF; --t5:#D3E4F5; --t6:#E8E6FF; --t7:#D9E7F2; --t8:#E0EAFF;\n  --hist-bg:#FBEEDC; --hist-ink:#7A4B12;\n  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; --hand:'Nanum Pen Script','Noto Sans KR',cursive;\n\n  /* ---- 관리도구에서 개별 조정 가능한 컬러/사이즈 변수 ---- */\n  --hero-ratio:32/7; --hero-radius:0 0 28px 28px; --hero-bg:#F4F7FD;\n  --md-bg-h:#F4F7FD; --md-ink-h:#16213B; --md-bg-p:#F4F7FD; --md-ink-p:#16213B; --md-bg-s:#F4F7FD; --md-ink-s:#16213B;\n  --md-radius:20px; --md-gap:18px; --md-avatar:76px; --md-title-size:14.5px; --md-desc-size:11.5px;\n  --promo-bg:#DCE8FF; --promo-title:#0B3D91;\n  --note-radius:4px 4px 18px 4px; --note-font-size:16px;\n  --goods-card-bg:#FFFFFF;\n  --read-card-bg:#FFFFFF; --read-border:#E3E9F6; --rcover-w:300px; --read-title-size:18px; --read-desc-size:14px;\n  --btn-bg:#2F6FED; --btn-ink:#FFFFFF;\n  --today-card-bg:#FFFFFF; --today-cols:3; --today-title-size:13.5px; --today-desc-size:11.5px;\n  --tab-active-bg:#2F6FED; --tab-active-ink:#FFFFFF;\n  --secret-bg1:#0B3D91; --secret-bg2:#1E3A8A; --secret-ink:#FFFFFF; --secret-btn-bg:#FFFFFF; --secret-btn-ink:#0B3D91; --secret-radius:24px;\n  --info-bg:#F4F7FD; --info-ink:#4B5878;\n}\n@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){\n  --bg:#0E1424; --bg-soft:#141C32; --card:#18213A; --ink:#EAF0FF; --ink-2:#B3BEDB; --ink-3:#7F8CAD;\n  --line:#26314F; --blue:#6E9CFF; --blue-deep:#9DBBFF; --blue-tint:#1C2A52; --blue-mark:#2A4A93;\n  --bar:#18213A; --on-blue:#0E1424; --note:#3A3520; --note-ink:#F5EBC4; --shadow:0 6px 20px rgba(0,0,0,.35);\n  --t1:#223158; --t2:#1E3A4C; --t3:#2B2A55; --t4:#233560; --t5:#1F3550; --t6:#2C2B5E; --t7:#20384A; --t8:#26325C;\n  --hist-bg:#3A2E1C; --hist-ink:#F0CFA0; color-scheme:dark}}\n:root[data-theme=\"dark\"]{\n  --bg:#0E1424; --bg-soft:#141C32; --card:#18213A; --ink:#EAF0FF; --ink-2:#B3BEDB; --ink-3:#7F8CAD;\n  --line:#26314F; --blue:#6E9CFF; --blue-deep:#9DBBFF; --blue-tint:#1C2A52; --blue-mark:#2A4A93;\n  --bar:#18213A; --on-blue:#0E1424; --note:#3A3520; --note-ink:#F5EBC4; --shadow:0 6px 20px rgba(0,0,0,.35);\n  --t1:#223158; --t2:#1E3A4C; --t3:#2B2A55; --t4:#233560; --t5:#1F3550; --t6:#2C2B5E; --t7:#20384A; --t8:#26325C;\n  --hist-bg:#3A2E1C; --hist-ink:#F0CFA0; color-scheme:dark}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nbody{background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;word-break:keep-all;overflow-wrap:break-word}\na{color:inherit;text-decoration:none}\nbutton{font-family:inherit;cursor:pointer}\n.wrap{max-width:1140px;margin:0 auto;padding-inline:max(32px,env(safe-area-inset-left,0px)) max(32px,env(safe-area-inset-right,0px))}\nsection{padding-block:72px 8px;scroll-margin-top:52px}\n.emoji{font-size:40px;line-height:1}\nh1,h2{margin:12px 0 0;font-weight:900;letter-spacing:-.02em;text-align:center}\nh1{font-size:40px}\nh2{font-size:30px}\n.mark{background:linear-gradient(transparent 58%,var(--blue-mark) 58%);padding:0 4px}\n.sub{margin:14px auto 0;max-width:620px;text-align:center;color:var(--ink-2);font-size:16px}\n\n/* 모든 본문 블록을 '오늘도 달리는 중' 프로모션 이미지 폭(760px)에 맞춰 통일 */\n.narrow{max-width:760px;margin-inline:auto}\n\n/* ---------- 헤더 ---------- */\n.heroimg{width:100%;aspect-ratio:var(--hero-ratio);border-radius:var(--hero-radius);background:var(--hero-bg);display:grid;place-items:center;overflow:hidden;position:relative}\n.heroimg img{width:100%;height:100%;object-fit:cover;display:block}\n\n/* ---------- MD 소개: 인문/정치사회/과학/역사 2x2 ---------- */\n.mdgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--md-gap);margin-top:26px}\n.mdcard{background:var(--bg-soft);border-radius:var(--md-radius);padding:28px 14px 22px;text-align:center}\n.mdcard .av{width:var(--md-avatar);height:var(--md-avatar);border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:36px;margin:0 auto 10px;box-shadow:var(--shadow)}\n.mdcard b{display:block;font-size:var(--md-title-size)}\n.mdcard p{margin:6px 0 0;font-size:var(--md-desc-size);color:var(--ink-2);padding-inline:2px;line-height:1.5}\n.mdcard.cat-h{background:var(--md-bg-h)}.mdcard.cat-h b,.mdcard.cat-h p{color:var(--md-ink-h)}\n.mdcard.cat-p{background:var(--md-bg-p)}.mdcard.cat-p b,.mdcard.cat-p p{color:var(--md-ink-p)}\n.mdcard.cat-s{background:var(--md-bg-s)}.mdcard.cat-s b,.mdcard.cat-s p{color:var(--md-ink-s)}\n.mdcard.history{background:var(--hist-bg)}\n.mdcard.history .av{background:var(--card)}\n.mdcard.history b,.mdcard.history p{color:var(--hist-ink)}\n\n/* ---------- 프로모션 ---------- */\n.promo-main{margin-top:26px;position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px;background:var(--promo-bg)}\n.promo-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}\n.promo-main .tile{position:relative;z-index:1}\n.promo-main .tile b{display:block;font-size:19px;font-weight:900;color:var(--promo-title)}\n.promo-main .tile span.live{display:inline-block;margin-top:8px;font-size:11px;background:var(--blue);color:var(--on-blue);border-radius:6px;padding:2px 8px}\n.promo-main .tile p{margin:8px 0 0;font-size:12.5px;color:var(--ink-2)}\n.promo-main a.pmore{position:absolute;inset:0}\n\n/* 메모 3개: 한 줄 3단, 300자 이상 긴 문구 */\n.notes2{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}\n.nt{background:var(--note);color:var(--note-ink);border-radius:var(--note-radius);padding:18px 16px;font-family:var(--hand);font-size:var(--note-font-size);line-height:1.5;box-shadow:var(--shadow);transform:rotate(-1deg)}\n.nt:nth-child(even){transform:rotate(1.2deg)}\n.nt small{display:block;font-family:var(--font);font-size:11px;font-weight:700;opacity:.65;margin-bottom:8px}\n\n.goods2{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}\n.gcard{background:var(--goods-card-bg);border:1px solid var(--line);border-radius:18px;overflow:hidden}\n.gcard .sq{position:relative;aspect-ratio:1/1;background:var(--blue-tint);display:grid;place-items:center}\n.gcard .sq span{font-size:11px;color:var(--ink-3);padding:6px;text-align:center}\n.gcard .sq img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}\n.gcard .gb{padding:10px 12px 14px}\n.gcard b{display:block;font-size:13px}\n.gcard p{margin:4px 0 0;font-size:11.5px;color:var(--ink-2)}\n\n/* ---------- 먼저 읽은 책: 이미지 왼쪽(1.5배 확대) / 소개 오른쪽 ---------- */\n.readvert{display:flex;flex-direction:column;gap:18px;margin-top:26px}\n.rd{display:flex;flex-direction:row;align-items:flex-start;gap:24px;background:var(--read-card-bg);border:1px solid var(--read-border);border-radius:18px;padding:22px;min-width:0}\n.rcover{position:relative;width:var(--rcover-w);flex:none;aspect-ratio:3/4;border-radius:10px;display:block}\n.rcover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;border-radius:10px}\n.rcover .tile span{font-weight:900;font-size:14px;line-height:1.3;color:var(--blue-deep)}\n.rcover img{position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.2)}\n.rinfo{flex:1;min-width:0;padding-top:6px}\n.rinfo .tag{font-size:11px;font-weight:700;color:var(--blue)}\n.rinfo h3{margin:3px 0 0;font-size:var(--read-title-size);line-height:1.35}\n.rinfo .au{font-size:12px;color:var(--ink-3);margin-top:2px}\n.rbody{margin:10px 0 0;font-size:var(--read-desc-size);color:var(--ink-2);line-height:1.75;white-space:pre-line}\n.bookbtn{display:inline-block;margin-top:16px;background:var(--btn-bg);color:var(--btn-ink);font-size:13px;font-weight:700;padding:11px 22px;border-radius:999px}\n\n/* ---------- 가장 추천하는 오늘의 책: 탭 + 3x2 롤링 ---------- */\n.todaytabs{display:flex;gap:8px;overflow-x:auto;justify-content:center;margin-top:22px;scrollbar-width:none;padding-bottom:2px}\n.todaytabs::-webkit-scrollbar{display:none}\n.ttab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;font-weight:700;padding:8px 16px;border-radius:999px}\n.ttab.active{background:var(--tab-active-bg);border-color:var(--tab-active-bg);color:var(--tab-active-ink)}\n.todaywrap{margin-top:18px}\n.todaypager{display:flex;overflow:hidden;scroll-snap-type:x mandatory}\n.todaypage{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:repeat(var(--today-cols),minmax(0,1fr));gap:16px}\n.card{background:var(--today-card-bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0}\n.cover{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:16px;overflow:hidden}\n.cover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center}\n.cover .tile span{font-weight:900;font-size:13px;line-height:1.3;color:var(--blue-deep);position:relative;z-index:1}\n.cover img{position:relative;z-index:2;height:100%;width:auto;max-width:100%;object-fit:contain;box-shadow:0 8px 18px rgba(0,0,0,.22);border-radius:3px}\n.cbody{padding:12px 12px 14px;flex:1;min-width:0}\n.cbody .tag{font-size:10.5px;font-weight:700;color:var(--blue)}\n.cbody h3{margin:4px 0 2px;font-size:var(--today-title-size);line-height:1.35}\n.cbody p{margin:6px 0 0;font-size:var(--today-desc-size);color:var(--ink-2)}\n.tctl{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}\n.arr{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blue);font-size:20px;line-height:1}\n.arr:disabled{opacity:.35;cursor:default}\n.dots{display:flex;gap:6px}\n.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}\n.dots i.on{background:var(--blue)}\n\n/* ---------- 하단 안내 아코디언 ---------- */\n.infowrap{margin-top:16px}\n.infotoggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:var(--info-bg);border:0;border-radius:14px;padding:14px;font-size:13px;font-weight:700;color:var(--info-ink)}\n.infotoggle .chev{display:inline-block;transition:transform .2s}\n.infotoggle[aria-expanded=\"true\"] .chev{transform:rotate(180deg)}\n.infobody{margin-top:10px;padding:16px 18px;background:var(--info-bg);border-radius:14px;font-size:12.5px;line-height:1.85;color:var(--info-ink);text-align:left}\n.infobody p{margin:0 0 10px}\n.infobody p:last-child{margin-bottom:0}\n\n/* ---------- 시크릿 (안내사항 보기와 동일한 폭) ---------- */\n.secret{margin-top:26px;background:linear-gradient(160deg,var(--secret-bg1),var(--secret-bg2));color:var(--secret-ink);border-radius:var(--secret-radius);padding:48px 36px;text-align:center}\n.secret h2{color:var(--secret-ink)}.secret .sub{color:var(--secret-ink);opacity:.9}\n.secret .btn{display:inline-block;margin-top:20px;background:var(--secret-btn-bg);color:var(--secret-btn-ink);border:0;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px}\n\nfooter{margin-top:64px;padding-block:28px;text-align:center;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line)}\n\n/* 좁은 브라우저 창에서도 무너지지 않도록 보정 */\n@media(max-width:860px){\n  .notes2,.goods2,.todaypage{grid-template-columns:repeat(2,1fr)}\n  .rd{flex-direction:column}\n  .rcover{width:100%;aspect-ratio:3/4}\n}\n</style>\n</head>\n<body>\n<header class=\"heroimg\" id=\"hero\">\n  <svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"책을 펼쳐 든 비문학 테마 일러스트\" style=\"width:100%;height:100%;display:block\">\n    <rect width=\"1600\" height=\"700\" fill=\"var(--blue-tint)\"/>\n    <circle cx=\"220\" cy=\"130\" r=\"190\" fill=\"var(--t1)\" opacity=\"0.7\"/>\n    <circle cx=\"1400\" cy=\"580\" r=\"230\" fill=\"var(--t3)\" opacity=\"0.6\"/>\n    <circle cx=\"1480\" cy=\"140\" r=\"90\" fill=\"var(--t6)\" opacity=\"0.5\"/>\n    <g transform=\"translate(800,360)\">\n      <path d=\"M-260,-40 Q-260,-120 -140,-130 L0,-100 L0,120 L-140,90 Q-260,80 -260,0 Z\" fill=\"var(--blue)\"/>\n      <path d=\"M260,-40 Q260,-120 140,-130 L0,-100 L0,120 L140,90 Q260,80 260,0 Z\" fill=\"var(--blue-deep)\"/>\n      <path d=\"M-220,-20 L-40,-50\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M-220,20 L-40,-10\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M-220,60 L-40,30\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M220,-20 L40,-50\" stroke=\"rgba(255,255,255,.35)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M220,20 L40,-10\" stroke=\"rgba(255,255,255,.35)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M220,60 L40,30\" stroke=\"rgba(255,255,255,.35)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n    </g>\n    <circle cx=\"270\" cy=\"530\" r=\"11\" fill=\"var(--blue)\" opacity=\"0.5\"/>\n    <circle cx=\"350\" cy=\"475\" r=\"7\" fill=\"var(--blue-deep)\" opacity=\"0.5\"/>\n    <circle cx=\"1300\" cy=\"170\" r=\"9\" fill=\"var(--blue)\" opacity=\"0.5\"/>\n  </svg>\n</header>\n\n<main class=\"wrap\">\n<section id=\"md\">\n  <h2>비문학 MD를 <span class=\"mark\">소개합니다</span></h2>\n  <div class=\"mdgrid narrow\" id=\"mdGrid\"></div>\n</section>\n\n<section id=\"promo\">\n  <div class=\"emoji\" style=\"text-align:center\">🏃</div>\n  <h2>오늘도 <span class=\"mark\">달리는 중!</span></h2>\n  <p class=\"sub\">지금까지 준비한 프로모션을 한눈에 만나보세요.</p>\n  <div class=\"promo-main narrow\" id=\"promoMain\"></div>\n  <div class=\"notes2 narrow\" id=\"notesBox\"></div>\n  <div class=\"goods2 narrow\" id=\"goodsBox\"></div>\n</section>\n\n<section id=\"read\">\n  <div class=\"emoji\" style=\"text-align:center\">👀</div>\n  <h2><span class=\"mark\">먼저 읽은 책</span></h2>\n  <p class=\"sub\">표지, 제목, 저자와 함께 MD가 직접 쓴 해제를 담았어요.</p>\n  <div class=\"readvert narrow\" id=\"readList\"></div>\n</section>\n\n<section id=\"today\">\n  <div class=\"emoji\" style=\"text-align:center\">📖</div>\n  <h2>가장 추천하는 <span class=\"mark\">오늘의 책</span></h2>\n  <div class=\"todaytabs narrow\" id=\"todayTabs\"></div>\n  <div class=\"todaywrap narrow\">\n    <div class=\"todaypager\" id=\"todayPager\"></div>\n    <div class=\"tctl\"><button type=\"button\" class=\"arr\" id=\"tprev\" aria-label=\"이전\">‹</button><div class=\"dots\" id=\"todayDots\"></div><button type=\"button\" class=\"arr\" id=\"tnext\" aria-label=\"다음\">›</button></div>\n  </div>\n</section>\n\n<section id=\"secret\">\n  <div class=\"secret narrow\">\n    <div class=\"emoji\">🤫</div>\n    <h2>여기까지 오다니...</h2>\n    <p class=\"sub\">비문학에 꽤 진심이시군요?<br>독자님을 위한 시크릿 혜택을 준비했어요.<br>아래 버튼을 눌러 입장해 보세요!</p>\n    <a class=\"btn\" href=\"https://www.kyobobook.co.kr/\" target=\"_blank\" rel=\"noopener noreferrer\">시크릿 혜택 보러가기 →</a>\n  </div>\n  <div class=\"infowrap narrow\">\n    <button type=\"button\" class=\"infotoggle\" id=\"infoToggle\" aria-expanded=\"false\">안내사항 보기 <span class=\"chev\">⌄</span></button>\n    <div class=\"infobody\" id=\"infoBody\" hidden>\n      <p>· 이벤트 기간: 추후 공지 (TODO: 실제 기간으로 교체)</p>\n      <p>· 참여 중 수집되는 정보(이메일 등)는 안내 목적에 한해 사용되며, 목적 달성 후 파기됩니다.</p>\n      <p>· 굿즈 증정 등 혜택은 수량 소진 시 조기 종료될 수 있습니다.</p>\n      <p>· 문의: TODO@example.com</p>\n    </div>\n  </div>\n</section>\n</main>\n\n\n<script>\n(function(){\n  var $=function(s){return document.querySelector(s)};\n  var DATA=JSON.parse(document.getElementById('siteData').textContent);\n\n  var MDS=DATA.mds;\n  // cat: 오늘의 책 탭 분류용 (h=인문, c=역사/문화, s=과학, p=정치/사회)\n  var BOOKS=DATA.books;\n  var TINTS=['--t1','--t2','--t3','--t4','--t5','--t6','--t7','--t8'];\n  var EX=DATA.placeholderCovers;\n  var cover=function(b){return b.img||EX[BOOKS.indexOf(b)%2]};\n  var url=function(b){return 'https://product.kyobobook.co.kr/detail/'+b.pid};\n  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}\n  function coverBox(b,i,cls){\n    var cv=el('div',cls);cv.style.background='var('+TINTS[i%8]+')';cv.setAttribute('data-book-id',b.id);\n    var tile=el('div','tile');tile.appendChild(el('span','',b.t));cv.appendChild(tile);\n    var im=new Image();im.alt=b.t+' 표지';im.loading='lazy';im.src=cover(b);im.addEventListener('error',function(){im.remove()});cv.appendChild(im);\n    return cv;\n  }\n  var cut=function(t,n){return t.length>n?t.slice(0,n-1)+'…':t};\n  var SD=DATA.sd;\n  var SB=DATA.sb;\n  function byId(id){return BOOKS.filter(function(b){return b.id===id})[0]}\n\n  /* ---------- 헤더: 업로드 사진이 있으면 사진, 없으면 기본 일러스트 ---------- */\n  if(DATA.heroImg){\n    var him=new Image();him.alt='헤더 이미지';him.src=DATA.heroImg;$('#hero').textContent='';$('#hero').appendChild(him);\n  }\n\n  /* ---------- MD 소개 2x2: 인문/정치사회/과학/역사 ---------- */\n  ['h','p','s','c'].forEach(function(k){\n    var m=MDS[k],c=el('div','mdcard '+(k==='c'?'history':'cat-'+k)),av=el('div','av',m.e);\n    c.appendChild(av);c.appendChild(el('b','',m.n));c.appendChild(el('p','',m.line));\n    $('#mdGrid').appendChild(c);\n  });\n\n  /* ---------- 프로모션 ---------- */\n  (function(){ // 중앙 프로모션 이미지 1개 (가장 최신/진행중)\n    var p=DATA.promo,box=$('#promoMain');\n    var tile=el('div','tile');\n    tile.appendChild(el('b','',p.t));\n    if(p.live){var lv=el('span','live','진행중');tile.appendChild(document.createElement('br'));tile.appendChild(lv)}\n    tile.appendChild(el('p','',p.d));\n    box.appendChild(tile);\n    if(p.img){var im=new Image();im.alt=p.t;im.src=p.img;im.addEventListener('error',function(){im.remove()});box.appendChild(im)}\n    var a=el('a','pmore','');a.href=p.u;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',p.t+' 자세히 보기');box.appendChild(a);\n  })();\n\n  /* ---------- 손글씨 메모 3개 (한 줄, 각 300자 이상) ---------- */\n  DATA.notes.forEach(function(n){\n    var d=el('div','nt');d.appendChild(el('small','',n[0]));d.appendChild(el('span','msg',n[1]));$('#notesBox').appendChild(d)});\n\n  /* ---------- 이미지+타이틀+소개 (굿즈) ---------- */\n  DATA.goods.forEach(function(g,gi){\n    var d=el('div','gcard'),sq=el('div','sq');sq.setAttribute('data-goods-index',gi);sq.appendChild(el('span','',g[0]));\n    if(g[1]){var im=new Image();im.alt=g[0];im.src=g[1];im.addEventListener('error',function(){im.remove()});sq.appendChild(im)}\n    d.appendChild(sq);\n    var gb=el('div','gb');gb.appendChild(el('b','',g[0]));gb.appendChild(el('p','',g[2]));d.appendChild(gb);\n    $('#goodsBox').appendChild(d)});\n\n  /* ---------- 먼저 읽은 책: [MD추천]-[이미지]-[도서명]-[저자명]-[해제]-[도서보기] ---------- */\n  var READ=DATA.read;\n  READ.forEach(function(id,i){\n    var b=byId(id),desc=b.desc||SB;\n    var r=el('article','rd');r.setAttribute('data-book-id',b.id);r.appendChild(coverBox(b,i+4,'rcover'));\n    var inf=el('div','rinfo');\n    inf.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));\n    inf.appendChild(el('h3','',b.t));\n    inf.appendChild(el('div','au',b.author||'저자명'));\n    inf.appendChild(el('p','rbody',desc));\n    var a=el('a','bookbtn','도서보기');a.href=url(b);a.target='_blank';a.rel='noopener noreferrer';inf.appendChild(a);\n    r.appendChild(inf);$('#readList').appendChild(r);\n  });\n\n  /* ---------- 오늘의 책: 탭(전체/인문/역사·문화/과학/정치·사회) + 3x2 롤링 ---------- */\n  var CATS=DATA.cats;\n  (function(){\n    var tabsBox=$('#todayTabs'),pager=$('#todayPager'),dots=$('#todayDots'),PER=6;\n    function renderPages(list){\n      pager.textContent='';dots.textContent='';\n      var pages=[];\n      for(var i=0;i<list.length;i+=PER)pages.push(list.slice(i,i+PER));\n      if(pages.length===0)pages=[[]];\n      pages.forEach(function(group,pi){\n        var page=el('div','todaypage');\n        group.forEach(function(b,gi){\n          var idx=pi*PER+gi,c=el('article','card');c.appendChild(coverBox(b,idx,'cover'));\n          var body=el('div','cbody');body.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));\n          body.appendChild(el('h3','',b.t));body.appendChild(el('p','',b.td||SD));c.appendChild(body);\n          page.appendChild(c);\n        });\n        pager.appendChild(page);\n        dots.appendChild(el('i',pi===0?'on':''));\n      });\n      var cur=0,max=pages.length-1;\n      function sync(){\n        dots.querySelectorAll('i').forEach(function(d,k){d.className=k===cur?'on':''});\n        $('#tprev').disabled=cur<=0;$('#tnext').disabled=cur>=max;\n      }\n      function go(d){cur=Math.max(0,Math.min(max,cur+d));pager.scrollTo({left:cur*pager.clientWidth,behavior:'smooth'});sync()}\n      $('#tprev').onclick=function(){go(-1)};\n      $('#tnext').onclick=function(){go(1)};\n      sync();\n    }\n    function currentList(cat){return cat==='all'?BOOKS:BOOKS.filter(function(b){return b.cat===cat})}\n    CATS.forEach(function(c){\n      var b=el('button','ttab',c[1]);b.type='button';b.setAttribute('data-cat',c[0]);\n      if(c[0]==='all')b.classList.add('active');\n      b.addEventListener('click',function(){\n        tabsBox.querySelectorAll('.ttab').forEach(function(x){x.classList.remove('active')});\n        b.classList.add('active');renderPages(currentList(c[0]));\n      });\n      tabsBox.appendChild(b);\n    });\n    renderPages(currentList('all'));\n  })();\n\n  /* ---------- 하단 안내 아코디언 ---------- */\n  (function(){\n    var btn=$('#infoToggle'),body=$('#infoBody');\n    btn.addEventListener('click',function(){\n      var open=body.hidden;\n      body.hidden=!open;\n      btn.setAttribute('aria-expanded',String(open));\n    });\n  })();\n  window.__SITE__={DATA:DATA,BOOKS:BOOKS};\n})();\n<\/script>\n</body>\n</html>\n"</script>
+<script id="tpl-mobile" type="application/json">"<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>비문학 MD 정상영업 (모바일)</title>\n<script type=\"application/json\" id=\"siteData\">\n{\n  \"heroImg\":\"\",\n  \"mds\":{\n    \"h\":{\"e\":\"🐬\",\"n\":\"인문 MD\",\"line\":\"깊이 있는 이야기를 천천히 음미하는 당신, 느긋한 교양 수집가!\"},\n    \"p\":{\"e\":\"🐻\",\"n\":\"정치사회 MD\",\"line\":\"세상의 결을 읽고 싶은 당신, 성실하게 게으른 관찰자!\"},\n    \"s\":{\"e\":\"🐧\",\"n\":\"과학 MD\",\"line\":\"궁금한 건 귀엽게 파고드는 당신, 호기심 탐험가!\"},\n    \"c\":{\"e\":\"🦉\",\"n\":\"역사 MD\",\"line\":\"지난 시간 속 이야기로 오늘을 비추는 당신, 다정한 시간 여행자!\"}\n  },\n  \"promo\":{\"t\":\"교보문고 인문교양 대상\",\"d\":\"작가·출판인·서점인이 선정한 가장 탁월한 책\",\"u\":\"https://event.kyobobook.co.kr/make/247642\",\"live\":1,\"img\":\"\"},\n  \"notes\":[\n    [\"NOTE 01\",\"오늘 아침에도 평소와 다름없이 책 상자를 열며 하루를 시작했어요. 요즘따라 비문학 코너를 찾는 분들이 부쩍 늘어서, 어떤 책을 앞쪽에 둘지 고민하는 시간이 점점 길어지고 있습니다. 책 한 권 한 권의 첫 문장을 다시 읽어보고, 이 책이 어떤 독자에게 가장 잘 어울릴지 생각하다 보면 어느새 점심시간이 훌쩍 지나가 있더라고요. 티셔츠에 새긴 한 줄도 사실 그런 마음에서 나왔어요. NONFICTION IS NOT DEAD YET이라는 문구를 처음 제안했을 때는 다들 웃었지만, 지금은 가장 많이 사랑받는 굿즈가 되었습니다. 비문학이 여전히 살아있다는 걸 작은 문장 하나로도 전할 수 있다는 사실이, 저희에게는 꽤 큰 위안이 되곤 합니다.\"],\n    [\"NOTE 02\",\"패브릭백에 쓸 문구를 정하기까지 생각보다 오래 걸렸어요. 처음에는 거창한 캐치프레이즈를 붙이려 했는데, 회의를 거듭할수록 담백한 문장이 더 오래 남는다는 걸 깨달았습니다. 그래서 고른 게 non-fiction is not dead라는 소문자 문장이에요. 가방을 들고 다니다 보면 누군가 말을 걸어올 때가 있는데, 그럴 때마다 비문학 책 한 권을 소개할 기회가 생기는 것 같아 뿌듯합니다. 가볍게 들기 좋은 크기와 색상도 신경 썼고요, 라이트그린과 브라운 두 가지 톤으로 준비했으니 취향에 맞게 골라주시면 좋겠어요. 작은 가방 하나가 비문학 책을 향한 애정을 조금 더 퍼뜨릴 수 있기를 바라는 마음으로 만들었습니다.\"],\n    [\"NOTE 03\",\"프로모션을 하나씩 준비하다 보면 매번 비슷한 고민에 빠집니다. 너무 가볍지도, 너무 무겁지도 않은 톤으로 비문학 책을 소개하고 싶은데 그 균형을 맞추는 일이 생각보다 쉽지 않더라고요. 그래도 지금까지 여섯 개의 프로모션을 준비하면서 조금씩 요령이 생긴 것 같습니다. 독자님들의 반응을 하나하나 읽어보면서 다음 기획에 반영하는 과정이 저희에게는 가장 큰 공부가 되고 있어요. 오늘도 사무실 한쪽에서는 다음 프로모션 아이디어를 놓고 작은 회의가 열리고 있습니다. 완성되는 대로 가장 먼저 이 자리에서 소개해드릴게요. 끝까지 함께 읽어주셔서 고맙습니다.\"]\n  ],\n  \"goods\":[\n    [\"논픽션 티셔츠\",\"https://contents.kyobobook.co.kr/pmtn/2026/event/tshirt_a7439f0e62d2434f9609fce7a33f7ebe.jpg\",\"표지 문구를 그대로 담은 티셔츠예요.\"],\n    [\"패브릭백 (라이트그린)\",\"https://contents.kyobobook.co.kr/pmtn/2026/event/lightgreen_f82a47f16eb749a6aaa3eb99c232c242.jpg\",\"가볍게 들기 좋은 데일리 백.\"],\n    [\"패브릭백 (브라운)\",\"https://contents.kyobobook.co.kr/pmtn/2026/event/brown_29625b20b48a4c86b25ba7e2b41f27d7.jpg\",\"차분한 톤의 에코백이에요.\"],\n    [\"논픽션 뱃지\",\"\",\"가방이나 다이어리에 달아보세요.\"]\n  ],\n  \"books\":[\n    {\"id\":\"b1\",\"isbn\":\"9791155818800\",\"pid\":\"S000218550920\",\"t\":\"길을 찾는 책 도덕경\",\"md\":\"h\",\"cat\":\"h\",\"img\":\"\"},\n    {\"id\":\"b2\",\"isbn\":\"9791169814010\",\"pid\":\"S000218683593\",\"t\":\"티무르 승전기\",\"md\":\"h\",\"cat\":\"c\",\"img\":\"\"},\n    {\"id\":\"b3\",\"isbn\":\"9791170874416\",\"pid\":\"S000219564760\",\"t\":\"고대 이집트의 밤하늘\",\"md\":\"s\",\"cat\":\"s\",\"img\":\"\"},\n    {\"id\":\"b4\",\"isbn\":\"9791171715015\",\"pid\":\"S000217600601\",\"t\":\"넥스트 씽킹\",\"md\":\"s\",\"cat\":\"s\",\"img\":\"\"},\n    {\"id\":\"b5\",\"isbn\":\"9791193591529\",\"pid\":\"S000219940524\",\"t\":\"케어리스 피플\",\"md\":\"p\",\"cat\":\"p\",\"img\":\"\"},\n    {\"id\":\"b6\",\"isbn\":\"9791194442592\",\"pid\":\"S000218668254\",\"t\":\"다극세계가 온다\",\"md\":\"p\",\"cat\":\"p\",\"img\":\"\"},\n    {\"id\":\"b7\",\"isbn\":\"9791163144625\",\"pid\":\"S000219790433\",\"t\":\"다시 전태일\",\"md\":\"p\",\"cat\":\"p\",\"img\":\"\"},\n    {\"id\":\"b8\",\"isbn\":\"9791191133400\",\"pid\":\"S000219518697\",\"t\":\"4·3, 아카이브로 본 역사\",\"md\":\"c\",\"cat\":\"c\",\"img\":\"\"}\n  ],\n  \"placeholderCovers\":[\"https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9791155819470.jpg\",\"https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9788947503396.jpg\"],\n  \"read\":[\"b5\",\"b6\",\"b7\"],\n  \"cats\":[[\"all\",\"전체\"],[\"h\",\"인문\"],[\"c\",\"역사/문화\"],[\"s\",\"과학\"],[\"p\",\"정치/사회\"]],\n  \"sd\":\"MD가 직접 쓴 해제가 이 자리에 들어가요. 표지와 제목, 짧은 해제만 간결하게 보여드립니다.\",\n  \"sb\":\"MD가 먼저 읽고 직접 쓴 해제 본문이 이 자리에 들어갑니다. 처음에는 짧게 보이고, 전문 보기를 누르면 카드 안에서 바로 펼쳐져요.\\n\\n책을 읽으며 밑줄 그은 문장, 누구에게 권하고 싶은지, 어떤 날 펼치면 좋은지를 담아 최대 3,000자까지 적을 수 있어요. 줄을 바꾸면 문단이 나뉘어 보여요.\\n\\n지금 보이는 문장은 레이아웃 확인을 위한 샘플입니다.\"\n}\n<\/script>\n<style>body{margin:0;font-size:14px}img{max-width:100%}</style>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Nanum+Pen+Script&display=swap\" rel=\"stylesheet\">\n<style>\n:root{\n  --bg:#FFFFFF; --bg-soft:#F4F7FD; --card:#FFFFFF; --ink:#16213B; --ink-2:#4B5878; --ink-3:#8A94AD;\n  --line:#E3E9F6; --blue:#2F6FED; --blue-deep:#0B3D91; --blue-tint:#EAF0FD; --blue-mark:#CFE0FF;\n  --bar:#F1F4FA; --on-blue:#FFFFFF; --note:#FFF8DC; --note-ink:#3A3321; --shadow:0 6px 20px rgba(30,58,138,.08);\n  --t1:#DCE8FF; --t2:#D6EEF7; --t3:#E4E1FA; --t4:#DDEBFF; --t5:#D3E4F5; --t6:#E8E6FF; --t7:#D9E7F2; --t8:#E0EAFF;\n  --hist-bg:#FBEEDC; --hist-ink:#7A4B12;\n  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; --hand:'Nanum Pen Script','Noto Sans KR',cursive;\n\n  /* ---- 관리도구에서 개별 조정 가능한 컬러/사이즈 변수 ---- */\n  --hero-ratio:1/1; --hero-radius:0 0 28px 28px; --hero-bg:#F4F7FD;\n  --md-bg-h:#F4F7FD; --md-ink-h:#16213B; --md-bg-p:#F4F7FD; --md-ink-p:#16213B; --md-bg-s:#F4F7FD; --md-ink-s:#16213B;\n  --md-radius:20px; --md-gap:14px; --md-avatar:64px; --md-title-size:14.5px; --md-desc-size:11.5px;\n  --promo-bg:#DCE8FF; --promo-title:#0B3D91;\n  --note-radius:4px 4px 18px 4px; --note-font-size:16px;\n  --goods-card-bg:#FFFFFF;\n  --read-card-bg:#FFFFFF; --read-border:#E3E9F6; --rcover-w:42%; --read-title-size:15px; --read-desc-size:12.5px;\n  --btn-bg:#2F6FED; --btn-ink:#FFFFFF;\n  --today-card-bg:#FFFFFF; --today-cols:2; --today-title-size:13.5px; --today-desc-size:11.5px;\n  --tab-active-bg:#2F6FED; --tab-active-ink:#FFFFFF;\n  --secret-bg1:#0B3D91; --secret-bg2:#1E3A8A; --secret-ink:#FFFFFF; --secret-btn-bg:#FFFFFF; --secret-btn-ink:#0B3D91; --secret-radius:24px;\n  --info-bg:#F4F7FD; --info-ink:#4B5878;\n}\n@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){\n  --bg:#0E1424; --bg-soft:#141C32; --card:#18213A; --ink:#EAF0FF; --ink-2:#B3BEDB; --ink-3:#7F8CAD;\n  --line:#26314F; --blue:#6E9CFF; --blue-deep:#9DBBFF; --blue-tint:#1C2A52; --blue-mark:#2A4A93;\n  --bar:#18213A; --on-blue:#0E1424; --note:#3A3520; --note-ink:#F5EBC4; --shadow:0 6px 20px rgba(0,0,0,.35);\n  --t1:#223158; --t2:#1E3A4C; --t3:#2B2A55; --t4:#233560; --t5:#1F3550; --t6:#2C2B5E; --t7:#20384A; --t8:#26325C;\n  --hist-bg:#3A2E1C; --hist-ink:#F0CFA0; color-scheme:dark}}\n:root[data-theme=\"dark\"]{\n  --bg:#0E1424; --bg-soft:#141C32; --card:#18213A; --ink:#EAF0FF; --ink-2:#B3BEDB; --ink-3:#7F8CAD;\n  --line:#26314F; --blue:#6E9CFF; --blue-deep:#9DBBFF; --blue-tint:#1C2A52; --blue-mark:#2A4A93;\n  --bar:#18213A; --on-blue:#0E1424; --note:#3A3520; --note-ink:#F5EBC4; --shadow:0 6px 20px rgba(0,0,0,.35);\n  --t1:#223158; --t2:#1E3A4C; --t3:#2B2A55; --t4:#233560; --t5:#1F3550; --t6:#2C2B5E; --t7:#20384A; --t8:#26325C;\n  --hist-bg:#3A2E1C; --hist-ink:#F0CFA0; color-scheme:dark}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nbody{background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;word-break:keep-all;overflow-wrap:break-word}\na{color:inherit;text-decoration:none}\nbutton{font-family:inherit;cursor:pointer}\n.wrap{max-width:720px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}\nsection{padding-block:56px 8px;scroll-margin-top:52px}\n.emoji{font-size:40px;line-height:1}\nh1,h2{margin:12px 0 0;font-weight:900;letter-spacing:-.02em;text-align:center}\nh1{font-size:clamp(24px,6vw,34px)}\nh2{font-size:clamp(20px,5vw,28px)}\n.mark{background:linear-gradient(transparent 58%,var(--blue-mark) 58%);padding:0 4px}\n.sub{margin:14px auto 0;max-width:480px;text-align:center;color:var(--ink-2);font-size:15px}\n\n/* ---------- 헤더 (기존 대비 2배 높이) ---------- */\n.heroimg{width:100%;aspect-ratio:var(--hero-ratio);border-radius:var(--hero-radius);background:var(--hero-bg);display:grid;place-items:center;overflow:hidden;position:relative}\n.heroimg img{width:100%;height:100%;object-fit:cover;display:block}\n\n/* ---------- MD 소개: 인문/정치사회/과학/역사 2x2 ---------- */\n.mdgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--md-gap);margin-top:26px}\n.mdcard{background:var(--bg-soft);border-radius:var(--md-radius);padding:22px 10px 18px;text-align:center}\n.mdcard .av{width:var(--md-avatar);height:var(--md-avatar);border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:30px;margin:0 auto 10px;box-shadow:var(--shadow)}\n.mdcard b{display:block;font-size:var(--md-title-size)}\n.mdcard p{margin:6px 0 0;font-size:var(--md-desc-size);color:var(--ink-2);padding-inline:2px;line-height:1.5}\n.mdcard.cat-h{background:var(--md-bg-h)}.mdcard.cat-h b,.mdcard.cat-h p{color:var(--md-ink-h)}\n.mdcard.cat-p{background:var(--md-bg-p)}.mdcard.cat-p b,.mdcard.cat-p p{color:var(--md-ink-p)}\n.mdcard.cat-s{background:var(--md-bg-s)}.mdcard.cat-s b,.mdcard.cat-s p{color:var(--md-ink-s)}\n.mdcard.history{background:var(--hist-bg)}\n.mdcard.history .av{background:var(--card)}\n.mdcard.history b,.mdcard.history p{color:var(--hist-ink)}\n\n/* ---------- 프로모션 ---------- */\n.promo-main{margin-top:26px;position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px;background:var(--promo-bg)}\n.promo-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}\n.promo-main .tile{position:relative;z-index:1}\n.promo-main .tile b{display:block;font-size:19px;font-weight:900;color:var(--promo-title)}\n.promo-main .tile span.live{display:inline-block;margin-top:8px;font-size:11px;background:var(--blue);color:var(--on-blue);border-radius:6px;padding:2px 8px}\n.promo-main .tile p{margin:8px 0 0;font-size:12.5px;color:var(--ink-2)}\n.promo-main a.pmore{position:absolute;inset:0}\n\n/* 메모 3개: 세로로 한 줄씩, 300자 이상 긴 문구 */\n.notes2{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px}\n.nt{background:var(--note);color:var(--note-ink);border-radius:var(--note-radius);padding:18px 16px;font-family:var(--hand);font-size:var(--note-font-size);line-height:1.5;box-shadow:var(--shadow);transform:rotate(-1deg)}\n.nt:nth-child(even){transform:rotate(1.2deg)}\n.nt small{display:block;font-family:var(--font);font-size:11px;font-weight:700;opacity:.65;margin-bottom:8px}\n\n.goods2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}\n.gcard{background:var(--goods-card-bg);border:1px solid var(--line);border-radius:18px;overflow:hidden}\n.gcard .sq{position:relative;aspect-ratio:1/1;background:var(--blue-tint);display:grid;place-items:center}\n.gcard .sq span{font-size:11px;color:var(--ink-3);padding:6px;text-align:center}\n.gcard .sq img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}\n.gcard .gb{padding:10px 12px 14px}\n.gcard b{display:block;font-size:13px}\n.gcard p{margin:4px 0 0;font-size:11.5px;color:var(--ink-2)}\n\n/* ---------- 먼저 읽은 책: 표지 70% 크기, 한 화면에 표지+문안 ---------- */\n.readvert{display:flex;flex-direction:column;gap:16px;margin-top:26px}\n.rd{display:flex;flex-direction:column;background:var(--read-card-bg);border:1px solid var(--read-border);border-radius:18px;padding:16px;min-width:0}\n.rcover{position:relative;width:var(--rcover-w);align-self:center;aspect-ratio:3/4;border-radius:10px;display:block;margin-bottom:12px}\n.rcover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;border-radius:10px}\n.rcover .tile span{font-weight:900;font-size:12px;line-height:1.3;color:var(--blue-deep)}\n.rcover img{position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.2)}\n.rinfo{flex:1;min-width:0}\n.rinfo .tag{font-size:11px;font-weight:700;color:var(--blue)}\n.rinfo h3{margin:3px 0 0;font-size:var(--read-title-size);line-height:1.35}\n.rinfo .au{font-size:12px;color:var(--ink-3);margin-top:2px}\n.rbody{margin:8px 0 0;font-size:var(--read-desc-size);color:var(--ink-2);line-height:1.6;white-space:pre-line}\n.bookbtn{display:inline-block;margin-top:12px;background:var(--btn-bg);color:var(--btn-ink);font-size:12.5px;font-weight:700;padding:9px 18px;border-radius:999px}\n\n/* ---------- 가장 추천하는 오늘의 책: 탭 + 2x2 롤링 ---------- */\n.todaytabs{display:flex;gap:8px;overflow-x:auto;margin-top:22px;scrollbar-width:none;padding-bottom:2px}\n.todaytabs::-webkit-scrollbar{display:none}\n.ttab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;font-weight:700;padding:8px 16px;border-radius:999px}\n.ttab.active{background:var(--tab-active-bg);border-color:var(--tab-active-bg);color:var(--tab-active-ink)}\n.todaywrap{margin-top:18px}\n.todaypager{display:flex;overflow:hidden;scroll-snap-type:x mandatory}\n.todaypage{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:repeat(var(--today-cols),minmax(0,1fr));grid-auto-rows:auto;gap:12px}\n.card{background:var(--today-card-bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0}\n.cover{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:16px;overflow:hidden}\n.cover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center}\n.cover .tile span{font-weight:900;font-size:13px;line-height:1.3;color:var(--blue-deep);position:relative;z-index:1}\n.cover img{position:relative;z-index:2;height:100%;width:auto;max-width:100%;object-fit:contain;box-shadow:0 8px 18px rgba(0,0,0,.22);border-radius:3px}\n.cbody{padding:12px 12px 14px;flex:1;min-width:0}\n.cbody .tag{font-size:10.5px;font-weight:700;color:var(--blue)}\n.cbody h3{margin:4px 0 2px;font-size:var(--today-title-size);line-height:1.35}\n.cbody p{margin:6px 0 0;font-size:var(--today-desc-size);color:var(--ink-2)}\n.tctl{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}\n.arr{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blue);font-size:20px;line-height:1}\n.arr:disabled{opacity:.35;cursor:default}\n.dots{display:flex;gap:6px}\n.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}\n.dots i.on{background:var(--blue)}\n\n/* ---------- 하단 안내 아코디언 ---------- */\n.infotoggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:var(--info-bg);border:0;border-radius:14px;padding:14px;font-size:13px;font-weight:700;color:var(--info-ink);margin-top:16px}\n.infotoggle .chev{display:inline-block;transition:transform .2s}\n.infotoggle[aria-expanded=\"true\"] .chev{transform:rotate(180deg)}\n.infobody{margin-top:10px;padding:16px 18px;background:var(--info-bg);border-radius:14px;font-size:12.5px;line-height:1.85;color:var(--info-ink);text-align:left}\n.infobody p{margin:0 0 10px}\n.infobody p:last-child{margin-bottom:0}\n\n/* ---------- 시크릿 ---------- */\n.secret{margin-top:26px;background:linear-gradient(160deg,var(--secret-bg1),var(--secret-bg2));color:var(--secret-ink);border-radius:var(--secret-radius);padding:38px 22px;text-align:center}\n.secret h2{color:var(--secret-ink)}.secret .sub{color:var(--secret-ink);opacity:.9}\n.secret .btn{display:inline-block;margin-top:20px;background:var(--secret-btn-bg);color:var(--secret-btn-ink);border:0;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px}\n\nfooter{margin-top:64px;padding-block:28px;text-align:center;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line)}\n@media(max-width:380px){.mdcard p{font-size:10.5px}.nt{font-size:14.5px}}\n</style>\n</head>\n<body>\n<header class=\"heroimg\" id=\"hero\">\n  <svg viewBox=\"0 0 1600 1400\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"책을 펼쳐 든 비문학 테마 일러스트\" style=\"width:100%;height:100%;display:block\">\n    <rect width=\"1600\" height=\"1400\" fill=\"var(--blue-tint)\"/>\n    <circle cx=\"220\" cy=\"230\" r=\"220\" fill=\"var(--t1)\" opacity=\"0.7\"/>\n    <circle cx=\"1400\" cy=\"1150\" r=\"260\" fill=\"var(--t3)\" opacity=\"0.6\"/>\n    <circle cx=\"1480\" cy=\"260\" r=\"110\" fill=\"var(--t6)\" opacity=\"0.5\"/>\n    <g transform=\"translate(800,700)\">\n      <path d=\"M-280,-50 Q-280,-150 -150,-160 L0,-120 L0,150 L-150,110 Q-280,100 -280,0 Z\" fill=\"var(--blue)\"/>\n      <path d=\"M280,-50 Q280,-150 150,-160 L0,-120 L0,150 L150,110 Q280,100 280,0 Z\" fill=\"var(--blue-deep)\"/>\n      <path d=\"M-240,-25 L-45,-62\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      <path d=\"M-240,25 L-45,-12\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      <path d=\"M-240,75 L-45,38\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      <path d=\"M240,-25 L45,-62\" stroke=\"rgba(255,255,255,.35)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      <path d=\"M240,25 L45,-12\" stroke=\"rgba(255,255,255,.35)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      <path d=\"M240,75 L45,38\" stroke=\"rgba(255,255,255,.35)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n    </g>\n    <circle cx=\"300\" cy=\"1020\" r=\"13\" fill=\"var(--blue)\" opacity=\"0.5\"/>\n    <circle cx=\"390\" cy=\"940\" r=\"8\" fill=\"var(--blue-deep)\" opacity=\"0.5\"/>\n    <circle cx=\"1300\" cy=\"340\" r=\"10\" fill=\"var(--blue)\" opacity=\"0.5\"/>\n  </svg>\n</header>\n\n<main class=\"wrap\">\n<section id=\"md\">\n  <h2>비문학 MD를 <span class=\"mark\">소개합니다</span></h2>\n  <div class=\"mdgrid\" id=\"mdGrid\"></div>\n</section>\n\n<section id=\"promo\">\n  <div class=\"emoji\" style=\"text-align:center\">🏃</div>\n  <h2>오늘도 <span class=\"mark\">달리는 중!</span></h2>\n  <p class=\"sub\">지금까지 준비한 프로모션을 한눈에 만나보세요.</p>\n  <div class=\"promo-main\" id=\"promoMain\"></div>\n  <div class=\"notes2\" id=\"notesBox\"></div>\n  <div class=\"goods2\" id=\"goodsBox\"></div>\n</section>\n\n<section id=\"read\">\n  <div class=\"emoji\" style=\"text-align:center\">👀</div>\n  <h2><span class=\"mark\">먼저 읽은 책</span></h2>\n  <p class=\"sub\">표지, 제목, 저자와 함께 MD가 직접 쓴 해제를 담았어요.</p>\n  <div class=\"readvert\" id=\"readList\"></div>\n</section>\n\n<section id=\"today\">\n  <div class=\"emoji\" style=\"text-align:center\">📖</div>\n  <h2>가장 추천하는 <span class=\"mark\">오늘의 책</span></h2>\n  <div class=\"todaytabs\" id=\"todayTabs\"></div>\n  <div class=\"todaywrap\">\n    <div class=\"todaypager\" id=\"todayPager\"></div>\n    <div class=\"tctl\"><button type=\"button\" class=\"arr\" id=\"tprev\" aria-label=\"이전\">‹</button><div class=\"dots\" id=\"todayDots\"></div><button type=\"button\" class=\"arr\" id=\"tnext\" aria-label=\"다음\">›</button></div>\n  </div>\n</section>\n\n<section id=\"secret\">\n  <div class=\"secret\">\n    <div class=\"emoji\">🤫</div>\n    <h2>여기까지 오다니...</h2>\n    <p class=\"sub\">비문학에 꽤 진심이시군요?<br>독자님을 위한 시크릿 혜택을 준비했어요.<br>아래 버튼을 눌러 입장해 보세요!</p>\n    <a class=\"btn\" href=\"https://www.kyobobook.co.kr/\" target=\"_blank\" rel=\"noopener noreferrer\">시크릿 혜택 보러가기 →</a>\n  </div>\n  <button type=\"button\" class=\"infotoggle\" id=\"infoToggle\" aria-expanded=\"false\">안내사항 보기 <span class=\"chev\">⌄</span></button>\n  <div class=\"infobody\" id=\"infoBody\" hidden>\n    <p>· 이벤트 기간: 추후 공지 (TODO: 실제 기간으로 교체)</p>\n    <p>· 참여 중 수집되는 정보(이메일 등)는 안내 목적에 한해 사용되며, 목적 달성 후 파기됩니다.</p>\n    <p>· 굿즈 증정 등 혜택은 수량 소진 시 조기 종료될 수 있습니다.</p>\n    <p>· 문의: TODO@example.com</p>\n  </div>\n</section>\n</main>\n\n\n<script>\n(function(){\n  var $=function(s){return document.querySelector(s)};\n  var DATA=JSON.parse(document.getElementById('siteData').textContent);\n\n  var MDS=DATA.mds;\n  // cat: 오늘의 책 탭 분류용 (h=인문, c=역사/문화, s=과학, p=정치/사회)\n  var BOOKS=DATA.books;\n  var TINTS=['--t1','--t2','--t3','--t4','--t5','--t6','--t7','--t8'];\n  var EX=DATA.placeholderCovers;\n  var cover=function(b){return b.img||EX[BOOKS.indexOf(b)%2]};\n  var url=function(b){return 'https://product.kyobobook.co.kr/detail/'+b.pid};\n  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}\n  function coverBox(b,i,cls){\n    var cv=el('div',cls);cv.style.background='var('+TINTS[i%8]+')';cv.setAttribute('data-book-id',b.id);\n    var tile=el('div','tile');tile.appendChild(el('span','',b.t));cv.appendChild(tile);\n    var im=new Image();im.alt=b.t+' 표지';im.loading='lazy';im.src=cover(b);im.addEventListener('error',function(){im.remove()});cv.appendChild(im);\n    return cv;\n  }\n  var cut=function(t,n){return t.length>n?t.slice(0,n-1)+'…':t};\n  var SD=DATA.sd;\n  var SB=DATA.sb;\n  function byId(id){return BOOKS.filter(function(b){return b.id===id})[0]}\n\n  /* ---------- 헤더: 업로드 사진이 있으면 사진, 없으면 기본 일러스트 ---------- */\n  if(DATA.heroImg){\n    var him=new Image();him.alt='헤더 이미지';him.src=DATA.heroImg;$('#hero').textContent='';$('#hero').appendChild(him);\n  }\n\n  /* ---------- MD 소개 2x2: 인문/정치사회/과학/역사 ---------- */\n  ['h','p','s','c'].forEach(function(k){\n    var m=MDS[k],c=el('div','mdcard '+(k==='c'?'history':'cat-'+k)),av=el('div','av',m.e);\n    c.appendChild(av);c.appendChild(el('b','',m.n));c.appendChild(el('p','',m.line));\n    $('#mdGrid').appendChild(c);\n  });\n\n  /* ---------- 프로모션 ---------- */\n  (function(){ // 중앙 프로모션 이미지 1개 (가장 최신/진행중)\n    var p=DATA.promo,box=$('#promoMain');\n    var tile=el('div','tile');\n    tile.appendChild(el('b','',p.t));\n    if(p.live){var lv=el('span','live','진행중');tile.appendChild(document.createElement('br'));tile.appendChild(lv)}\n    tile.appendChild(el('p','',p.d));\n    box.appendChild(tile);\n    if(p.img){var im=new Image();im.alt=p.t;im.src=p.img;im.addEventListener('error',function(){im.remove()});box.appendChild(im)}\n    var a=el('a','pmore','');a.href=p.u;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',p.t+' 자세히 보기');box.appendChild(a);\n  })();\n\n  /* ---------- 손글씨 메모 3개 (세로, 각 300자 이상) ---------- */\n  DATA.notes.forEach(function(n){\n    var d=el('div','nt');d.appendChild(el('small','',n[0]));d.appendChild(el('span','msg',n[1]));$('#notesBox').appendChild(d)});\n\n  /* ---------- 이미지+타이틀+소개 2x2 (굿즈) ---------- */\n  DATA.goods.forEach(function(g,gi){\n    var d=el('div','gcard'),sq=el('div','sq');sq.setAttribute('data-goods-index',gi);sq.appendChild(el('span','',g[0]));\n    if(g[1]){var im=new Image();im.alt=g[0];im.src=g[1];im.addEventListener('error',function(){im.remove()});sq.appendChild(im)}\n    d.appendChild(sq);\n    var gb=el('div','gb');gb.appendChild(el('b','',g[0]));gb.appendChild(el('p','',g[2]));d.appendChild(gb);\n    $('#goodsBox').appendChild(d)});\n\n  /* ---------- 먼저 읽은 책: [MD추천]-[이미지]-[도서명]-[저자명]-[해제]-[도서보기] ---------- */\n  var READ=DATA.read;\n  READ.forEach(function(id,i){\n    var b=byId(id),desc=b.desc||SB;\n    var r=el('article','rd');r.setAttribute('data-book-id',b.id);r.appendChild(coverBox(b,i+4,'rcover'));\n    var inf=el('div','rinfo');\n    inf.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));\n    inf.appendChild(el('h3','',b.t));\n    inf.appendChild(el('div','au',b.author||'저자명'));\n    inf.appendChild(el('p','rbody',desc));\n    var a=el('a','bookbtn','도서보기');a.href=url(b);a.target='_blank';a.rel='noopener noreferrer';inf.appendChild(a);\n    r.appendChild(inf);$('#readList').appendChild(r);\n  });\n\n  /* ---------- 오늘의 책: 탭(전체/인문/역사·문화/과학/정치·사회) + 2x2 롤링 ---------- */\n  var CATS=DATA.cats;\n  (function(){\n    var tabsBox=$('#todayTabs'),pager=$('#todayPager'),dots=$('#todayDots'),PER=4;\n    function renderPages(list){\n      pager.textContent='';dots.textContent='';\n      var pages=[];\n      for(var i=0;i<list.length;i+=PER)pages.push(list.slice(i,i+PER));\n      if(pages.length===0)pages=[[]];\n      pages.forEach(function(group,pi){\n        var page=el('div','todaypage');\n        group.forEach(function(b,gi){\n          var idx=pi*PER+gi,c=el('article','card');c.appendChild(coverBox(b,idx,'cover'));\n          var body=el('div','cbody');body.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));\n          body.appendChild(el('h3','',b.t));body.appendChild(el('p','',b.td||SD));c.appendChild(body);\n          page.appendChild(c);\n        });\n        pager.appendChild(page);\n        dots.appendChild(el('i',pi===0?'on':''));\n      });\n      var cur=0,max=pages.length-1;\n      function sync(){\n        dots.querySelectorAll('i').forEach(function(d,k){d.className=k===cur?'on':''});\n        $('#tprev').disabled=cur<=0;$('#tnext').disabled=cur>=max;\n      }\n      function go(d){cur=Math.max(0,Math.min(max,cur+d));pager.scrollTo({left:cur*pager.clientWidth,behavior:'smooth'});sync()}\n      $('#tprev').onclick=function(){go(-1)};\n      $('#tnext').onclick=function(){go(1)};\n      sync();\n    }\n    function currentList(cat){return cat==='all'?BOOKS:BOOKS.filter(function(b){return b.cat===cat})}\n    CATS.forEach(function(c){\n      var b=el('button','ttab',c[1]);b.type='button';b.setAttribute('data-cat',c[0]);\n      if(c[0]==='all')b.classList.add('active');\n      b.addEventListener('click',function(){\n        tabsBox.querySelectorAll('.ttab').forEach(function(x){x.classList.remove('active')});\n        b.classList.add('active');renderPages(currentList(c[0]));\n      });\n      tabsBox.appendChild(b);\n    });\n    renderPages(currentList('all'));\n  })();\n\n  /* ---------- 하단 안내 아코디언 ---------- */\n  (function(){\n    var btn=$('#infoToggle'),body=$('#infoBody');\n    btn.addEventListener('click',function(){\n      var open=body.hidden;\n      body.hidden=!open;\n      btn.setAttribute('aria-expanded',String(open));\n    });\n  })();\n  window.__SITE__={DATA:DATA,BOOKS:BOOKS};\n})();\n<\/script>\n</body>\n</html>\n"</script>
+
+<script>
+(function(){
+  var TPL = {
+    web: JSON.parse(document.getElementById('tpl-web').textContent),
+    mobile: JSON.parse(document.getElementById('tpl-mobile').textContent)
+  };
+
+  var CONTROLS = [
+    {group:'헤더', items:[
+      {v:'--hero-bg', l:'헤더 배경색', t:'color'},
+      {v:'--hero-ratio', l:'헤더 비율 (가로/세로)', t:'text', hint:'예: 1/1, 16/9, 32/7'},
+      {v:'--hero-radius', l:'헤더 모서리', t:'text', hint:'예: 0 0 28px 28px'}
+    ]},
+    {group:'MD 소개 카드', items:[
+      {v:'--md-bg-h', l:'인문 MD 배경색', t:'color'},
+      {v:'--md-ink-h', l:'인문 MD 글자색', t:'color'},
+      {v:'--md-bg-p', l:'정치사회 MD 배경색', t:'color'},
+      {v:'--md-ink-p', l:'정치사회 MD 글자색', t:'color'},
+      {v:'--md-bg-s', l:'과학 MD 배경색', t:'color'},
+      {v:'--md-ink-s', l:'과학 MD 글자색', t:'color'},
+      {v:'--hist-bg', l:'역사 MD 배경색', t:'color'},
+      {v:'--hist-ink', l:'역사 MD 글자색', t:'color'},
+      {v:'--md-radius', l:'카드 모서리', t:'range', min:0,max:40,unit:'px'},
+      {v:'--md-gap', l:'카드 간격', t:'range', min:0,max:30,unit:'px'},
+      {v:'--md-avatar', l:'아바타 크기', t:'range', min:40,max:110,unit:'px'},
+      {v:'--md-title-size', l:'이름 글자 크기', t:'range', min:10,max:22,step:0.5,unit:'px'},
+      {v:'--md-desc-size', l:'소개 글자 크기', t:'range', min:9,max:18,step:0.5,unit:'px'}
+    ]},
+    {group:'프로모션', items:[
+      {v:'--promo-bg', l:'배경색', t:'color'},
+      {v:'--promo-title', l:'제목 글자색', t:'color'}
+    ]},
+    {group:'손글씨 메모', items:[
+      {v:'--note', l:'메모지 배경색', t:'color'},
+      {v:'--note-ink', l:'메모 글자색', t:'color'},
+      {v:'--note-font-size', l:'글자 크기', t:'range', min:11,max:24,unit:'px'},
+      {v:'--note-radius', l:'모서리', t:'text', hint:'예: 4px 4px 18px 4px'}
+    ]},
+    {group:'굿즈 카드', items:[
+      {v:'--goods-card-bg', l:'카드 배경색', t:'color'}
+    ]},
+    {group:'먼저 읽은 책', items:[
+      {v:'--read-card-bg', l:'카드 배경색', t:'color'},
+      {v:'--read-border', l:'카드 테두리색', t:'color'},
+      {v:'--rcover-w', l:'표지 크기', t:'text', hint:'모바일은 %, 웹은 px 권장 (예: 42%, 300px)'},
+      {v:'--read-title-size', l:'제목 글자 크기', t:'range', min:12,max:26,unit:'px'},
+      {v:'--read-desc-size', l:'해제 글자 크기', t:'range', min:10,max:18,unit:'px'},
+      {v:'--btn-bg', l:'버튼 배경색', t:'color'},
+      {v:'--btn-ink', l:'버튼 글자색', t:'color'}
+    ]},
+    {group:'오늘의 책', items:[
+      {v:'--today-card-bg', l:'카드 배경색', t:'color'},
+      {v:'--today-cols', l:'한 줄에 보일 카드 수', t:'range', min:1,max:4,step:1,unit:''},
+      {v:'--today-title-size', l:'제목 글자 크기', t:'range', min:11,max:18,unit:'px'},
+      {v:'--today-desc-size', l:'설명 글자 크기', t:'range', min:9,max:16,unit:'px'},
+      {v:'--tab-active-bg', l:'선택된 탭 배경색', t:'color'},
+      {v:'--tab-active-ink', l:'선택된 탭 글자색', t:'color'}
+    ]},
+    {group:'시크릿 영역', items:[
+      {v:'--secret-bg1', l:'배경 그라디언트 1', t:'color'},
+      {v:'--secret-bg2', l:'배경 그라디언트 2', t:'color'},
+      {v:'--secret-ink', l:'글자색', t:'color'},
+      {v:'--secret-btn-bg', l:'버튼 배경색', t:'color'},
+      {v:'--secret-btn-ink', l:'버튼 글자색', t:'color'},
+      {v:'--secret-radius', l:'모서리', t:'range', min:0,max:40,unit:'px'}
+    ]},
+    {group:'안내사항 아코디언', items:[
+      {v:'--info-bg', l:'배경색', t:'color'},
+      {v:'--info-ink', l:'글자색', t:'color'}
+    ]},
+    {group:'전체 공통 톤', items:[
+      {v:'--bg', l:'페이지 배경', t:'color'},
+      {v:'--ink', l:'기본 글자색', t:'color'},
+      {v:'--ink-2', l:'보조 글자색', t:'color'},
+      {v:'--blue', l:'포인트 색상', t:'color'},
+      {v:'--blue-deep', l:'진한 포인트 색상', t:'color'},
+      {v:'--line', l:'테두리/구분선 색상', t:'color'}
+    ]}
+  ];
+
+  var state = {device:'web', docs:{}, overrides:{web:{}, mobile:{}}};
+  var inputsByVar = {};
+
+  function toHex(c){
+    c = (c||'').trim();
+    if(c[0]==='#') return c.length===4 ? '#'+[...c.slice(1)].map(function(x){return x+x}).join('') : c.slice(0,7);
+    var m = c.match(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+    if(!m) return '#000000';
+    return '#'+[1,2,3].map(function(i){return (+m[i]).toString(16).padStart(2,'0')}).join('');
+  }
+
+  function buildPanel(){
+    var host = document.getElementById('controls');
+    host.innerHTML = '';
+    CONTROLS.forEach(function(g){
+      var det = document.createElement('details');
+      det.className = 'group';
+      var sum = document.createElement('summary'); sum.textContent = g.group; det.appendChild(sum);
+      g.items.forEach(function(item){
+        var row = document.createElement('div'); row.className = 'row';
+        var label = document.createElement('label'); label.textContent = item.l; row.appendChild(label);
+        var input;
+        if(item.t === 'color'){
+          input = document.createElement('input'); input.type = 'color';
+        } else if(item.t === 'range'){
+          input = document.createElement('input'); input.type = 'range';
+          input.min = item.min; input.max = item.max; input.step = item.step || 1;
+        } else {
+          input = document.createElement('input'); input.type = 'text';
+        }
+        input.dataset.var = item.v; input.dataset.unit = (item.unit===undefined?'':item.unit);
+        input.addEventListener('input', function(){
+          var raw = input.value;
+          var out = item.t === 'range' ? (raw + (input.dataset.unit||'')) : raw;
+          setVar(state.device, item.v, out);
+          if(item.t === 'range' && valEl) valEl.textContent = raw + (input.dataset.unit||'');
+        });
+        row.appendChild(input);
+        var valEl = null;
+        if(item.t === 'range'){ valEl = document.createElement('span'); valEl.className = 'val'; row.appendChild(valEl); }
+        det.appendChild(row);
+        if(item.hint){ var hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = item.hint; det.appendChild(hint); }
+        inputsByVar[item.v] = inputsByVar[item.v] || [];
+        inputsByVar[item.v].push({input:input, valEl:valEl, type:item.t});
+      });
+      host.appendChild(det);
+    });
+    if(host.firstElementChild) host.firstElementChild.open = true;
+  }
+
+  function getVar(doc, name){
+    return getComputedStyle(doc.documentElement).getPropertyValue(name).trim();
+  }
+  function setVar(device, name, value){
+    var d = state.docs[device];
+    if(!d || !d.doc) return;
+    d.doc.documentElement.style.setProperty(name, value);
+    state.overrides[device][name] = value;
+  }
+
+  function populateControls(){
+    var d = state.docs[state.device];
+    if(!d || !d.doc) return;
+    Object.keys(inputsByVar).forEach(function(name){
+      var raw = getVar(d.doc, name);
+      inputsByVar[name].forEach(function(entry){
+        if(entry.type === 'color'){
+          entry.input.value = toHex(raw);
+        } else if(entry.type === 'range'){
+          var num = parseFloat(raw) || 0;
+          entry.input.value = num;
+          if(entry.valEl) entry.valEl.textContent = num + (entry.input.dataset.unit||'');
+        } else {
+          entry.input.value = raw;
+        }
+      });
+    });
+  }
+
+  function makeFrame(device){
+    var ifr = document.createElement('iframe');
+    ifr.className = 'preview-frame ' + (device==='mobile' ? 'mobileframe' : 'webframe');
+    ifr.style.display = device === state.device ? '' : 'none';
+    document.getElementById('previewHost').appendChild(ifr);
+    ifr.srcdoc = TPL[device];
+    ifr.addEventListener('load', function(){ onFrameLoad(device, ifr); });
+    return ifr;
+  }
+
+  function onFrameLoad(device, ifr){
+    state.docs[device] = {iframe: ifr, doc: ifr.contentDocument};
+    injectEditing(device, ifr.contentDocument, ifr.contentWindow);
+    // re-apply any overrides already set (e.g. after a manual reset+rebuild)
+    Object.keys(state.overrides[device]).forEach(function(name){
+      ifr.contentDocument.documentElement.style.setProperty(name, state.overrides[device][name]);
+    });
+    if(device === state.device) populateControls();
+  }
+
+  function injectEditing(device, doc, win){
+    var style = doc.createElement('style');
+    style.textContent =
+      '[data-editable]{outline:1px dashed transparent;cursor:text;border-radius:3px}'+
+      '[data-editable]:hover{outline-color:#2F6FED}'+
+      '[data-editable]:focus{outline:2px solid #2F6FED;outline-offset:1px}'+
+      '[data-photo]{cursor:pointer;position:relative}'+
+      '[data-photo]::after{content:"📷 사진 변경";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;'+
+      'background:rgba(10,20,40,.5);color:#fff;font-size:12px;font-weight:700;opacity:0;transition:opacity .15s;pointer-events:none;z-index:6;text-align:center}'+
+      '[data-photo]:hover::after{opacity:1}';
+    doc.head.appendChild(style);
+
+    var editableSelectors = [
+      '#mdGrid .mdcard .av','#mdGrid .mdcard b','#mdGrid .mdcard p',
+      '#promoMain .tile b','#promoMain .tile p',
+      '#notesBox .nt small','#notesBox .nt .msg',
+      '#goodsBox .gcard .gb b','#goodsBox .gcard .gb p',
+      '#readList .rinfo h3','#readList .au','#readList .rbody',
+      '#todayPager .cbody h3','#todayPager .cbody p',
+      '.secret h2','.secret .sub','.secret .btn',
+      '#infoBody p'
+    ];
+    editableSelectors.forEach(function(sel){
+      doc.querySelectorAll(sel).forEach(function(el){
+        el.setAttribute('contenteditable','true');
+        el.setAttribute('data-editable','1');
+      });
+    });
+
+    doc.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
+
+    var fileInput = doc.createElement('input');
+    fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
+    doc.body.appendChild(fileInput);
+    var activeTarget = null;
+    fileInput.addEventListener('change', function(){
+      var f = fileInput.files[0];
+      if(!f || !activeTarget) return;
+      var reader = new FileReader();
+      reader.onload = function(){ applyPhoto(device, activeTarget, reader.result); };
+      reader.readAsDataURL(f);
+      fileInput.value = '';
+    });
+    function bindPhoto(el, kind, extra){
+      if(!el) return;
+      el.setAttribute('data-photo','1');
+      el.addEventListener('click', function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        activeTarget = {kind:kind, el:el, extra:extra};
+        fileInput.click();
+      });
+    }
+    bindPhoto(doc.getElementById('hero'), 'hero');
+    bindPhoto(doc.getElementById('promoMain'), 'promo');
+    doc.querySelectorAll('#goodsBox .gcard .sq').forEach(function(el){
+      bindPhoto(el, 'goods', el.getAttribute('data-goods-index'));
+    });
+    doc.querySelectorAll('[data-book-id]').forEach(function(el){
+      bindPhoto(el, 'book', el.getAttribute('data-book-id'));
+    });
+
+    var tabsBox = doc.getElementById('todayTabs');
+    if(tabsBox){
+      tabsBox.addEventListener('click', function(){ scrapeTodayCards(doc, win); }, true);
+    }
+  }
+
+  function applyPhoto(device, target, dataUrl){
+    var d = state.docs[device];
+    var win = d.iframe.contentWindow, doc = d.doc;
+    var DATA = win.__SITE__.DATA, BOOKS = win.__SITE__.BOOKS;
+    if(target.kind === 'hero'){
+      var hero = doc.getElementById('hero');
+      hero.innerHTML = '';
+      var him = new Image(); him.src = dataUrl; him.alt = '헤더 이미지';
+      him.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+      hero.appendChild(him);
+      DATA.heroImg = dataUrl;
+    } else if(target.kind === 'promo'){
+      var im1 = doc.querySelector('#promoMain img');
+      if(!im1){ im1 = new Image(); doc.getElementById('promoMain').appendChild(im1); }
+      im1.src = dataUrl;
+      DATA.promo.img = dataUrl;
+    } else if(target.kind === 'goods'){
+      var sq = target.el, im2 = sq.querySelector('img');
+      if(!im2){ im2 = new Image(); sq.appendChild(im2); }
+      im2.src = dataUrl;
+      if(DATA.goods[target.extra]) DATA.goods[target.extra][1] = dataUrl;
+    } else if(target.kind === 'book'){
+      var bid = target.extra;
+      doc.querySelectorAll('[data-book-id="'+bid+'"]').forEach(function(wrap){
+        var im3 = wrap.querySelector('img');
+        if(!im3){ im3 = new Image(); wrap.appendChild(im3); }
+        im3.src = dataUrl;
+      });
+      var b = BOOKS.filter(function(x){return x.id===bid})[0];
+      if(b) b.img = dataUrl;
+    }
+  }
+
+  function scrapeTodayCards(doc, win){
+    var BOOKS = win.__SITE__.BOOKS;
+    doc.querySelectorAll('#todayPager .card[data-book-id]').forEach(function(card){
+      var bid = card.getAttribute('data-book-id');
+      var b = BOOKS.filter(function(x){return x.id===bid})[0];
+      if(!b) return;
+      var h3 = card.querySelector('.cbody h3'); if(h3) b.t = h3.textContent.trim();
+      var p = card.querySelector('.cbody p'); if(p) b.td = p.textContent.trim();
+    });
+  }
+
+  function scrapeAllToData(doc, win){
+    var DATA = win.__SITE__.DATA, BOOKS = win.__SITE__.BOOKS;
+    var mdKeys = ['h','p','s','c'];
+    doc.querySelectorAll('#mdGrid .mdcard').forEach(function(card, i){
+      var k = mdKeys[i]; if(!k || !DATA.mds[k]) return;
+      var av = card.querySelector('.av'), b = card.querySelector('b'), p = card.querySelector('p');
+      if(av) DATA.mds[k].e = av.textContent.trim();
+      if(b) DATA.mds[k].n = b.textContent.trim();
+      if(p) DATA.mds[k].line = p.textContent.trim();
+    });
+    var ptile = doc.querySelector('#promoMain .tile');
+    if(ptile){
+      var pb = ptile.querySelector('b'); if(pb) DATA.promo.t = pb.textContent.trim();
+      var pp = ptile.querySelector('p'); if(pp) DATA.promo.d = pp.textContent.trim();
+    }
+    doc.querySelectorAll('#notesBox .nt').forEach(function(nt, i){
+      if(!DATA.notes[i]) return;
+      var sm = nt.querySelector('small'); if(sm) DATA.notes[i][0] = sm.textContent.trim();
+      var msg = nt.querySelector('.msg'); if(msg) DATA.notes[i][1] = msg.textContent.trim();
+    });
+    doc.querySelectorAll('#goodsBox .gcard').forEach(function(g, i){
+      if(!DATA.goods[i]) return;
+      var nameEl = g.querySelector('.gb b'), descEl = g.querySelector('.gb p');
+      if(nameEl) DATA.goods[i][0] = nameEl.textContent.trim();
+      if(descEl) DATA.goods[i][2] = descEl.textContent.trim();
+    });
+    doc.querySelectorAll('#readList .rd[data-book-id]').forEach(function(rd){
+      var bid = rd.getAttribute('data-book-id');
+      var b = BOOKS.filter(function(x){return x.id===bid})[0]; if(!b) return;
+      var h3 = rd.querySelector('.rinfo h3'); if(h3) b.t = h3.textContent.trim();
+      var au = rd.querySelector('.au'); if(au) b.author = au.textContent.trim();
+      var rb = rd.querySelector('.rbody'); if(rb) b.desc = rb.textContent.trim();
+    });
+    scrapeTodayCards(doc, win);
+  }
+
+  function applyStaticTextEdits(freshDoc, doc){
+    [['.secret h2'],['.secret .sub'],['.secret .btn']].forEach(function(pair){
+      var sel = pair[0];
+      var liveEl = doc.querySelector(sel), freshEl = freshDoc.querySelector(sel);
+      if(liveEl && freshEl) freshEl.innerHTML = liveEl.innerHTML;
+    });
+    var liveHref = doc.querySelector('.secret .btn');
+    var freshHref = freshDoc.querySelector('.secret .btn');
+    if(liveHref && freshHref && liveHref.getAttribute('href')) freshHref.setAttribute('href', liveHref.getAttribute('href'));
+    var liveInfo = doc.querySelectorAll('#infoBody p');
+    var freshInfo = freshDoc.querySelectorAll('#infoBody p');
+    liveInfo.forEach(function(p, i){ if(freshInfo[i]) freshInfo[i].innerHTML = p.innerHTML; });
+  }
+
+  function downloadFile(content, filename){
+    var blob = new Blob([content], {type:'text/html;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function exportDevice(device){
+    var d = state.docs[device];
+    if(!d || !d.doc) return;
+    var win = d.iframe.contentWindow, doc = d.doc;
+    scrapeAllToData(doc, win);
+    var updatedJson = JSON.stringify(win.__SITE__.DATA, null, 2);
+
+    var freshDoc = new DOMParser().parseFromString(TPL[device], 'text/html');
+    var dataScript = freshDoc.getElementById('siteData');
+    if(dataScript) dataScript.textContent = updatedJson;
+    applyStaticTextEdits(freshDoc, doc);
+
+    var ov = state.overrides[device];
+    var ovStr = Object.keys(ov).map(function(k){ return k+':'+ov[k]; }).join(';');
+    if(ovStr) freshDoc.documentElement.setAttribute('style', ovStr);
+
+    var html = '<!doctype html>\n' + freshDoc.documentElement.outerHTML;
+    downloadFile(html, device === 'web' ? 'web.html' : 'mobile.html');
+  }
+
+  function switchDevice(device){
+    state.device = device;
+    document.getElementById('tabWeb').classList.toggle('active', device==='web');
+    document.getElementById('tabMobile').classList.toggle('active', device==='mobile');
+    Object.keys(state.docs).forEach(function(k){
+      state.docs[k].iframe.style.display = (k===device) ? '' : 'none';
+    });
+    populateControls();
+  }
+
+  function resetDevice(device){
+    var old = state.docs[device];
+    if(old) old.iframe.remove();
+    state.overrides[device] = {};
+    makeFrame(device);
+  }
+
+  document.getElementById('tabWeb').addEventListener('click', function(){ switchDevice('web'); });
+  document.getElementById('tabMobile').addEventListener('click', function(){ switchDevice('mobile'); });
+  document.getElementById('btnExport').addEventListener('click', function(){ exportDevice(state.device); });
+  document.getElementById('btnReset').addEventListener('click', function(){
+    if(confirm('이 화면의 모든 수정 내용을 초기화할까요?')) resetDevice(state.device);
+  });
+
+  buildPanel();
+  makeFrame('web');
+  makeFrame('mobile');
+})();
+</script>
+</body>
+</html>
