@@ -84,6 +84,10 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       아래 패널에서는 각 요소의 배경색·글자색·크기를 따로 지정할 수 있습니다. 완료되면 위의 "HTML 다운로드" 버튼으로 최종 파일을 받으세요.
       (웹 화면은 web.html과 index.html 두 파일에 동일하게 쓰이니, 받은 파일을 두 이름 모두로 저장해 주세요.)
     </div>
+    <div class="content-field">
+      <label>페이지 제목 (브라우저 탭에 표시)</label>
+      <input type="text" id="pageTitleInput">
+    </div>
     <div id="controls"></div>
   </div>
   <div id="previewWrap"><div id="previewHost"></div></div>
@@ -173,7 +177,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     ]}
   ];
 
-  var state = {device:'web', docs:{}, overrides:{web:{}, mobile:{}}};
+  var state = {device:'web', docs:{}, overrides:{web:{}, mobile:{}}, titleOverride:{web:null, mobile:null}};
   var inputsByVar = {};
 
   function toHex(c){
@@ -250,6 +254,8 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
         }
       });
     });
+    var titleInput = document.getElementById('pageTitleInput');
+    if(titleInput) titleInput.value = d.doc.title || '';
   }
 
   function makeFrame(device){
@@ -285,13 +291,14 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     doc.head.appendChild(style);
 
     var editableSelectors = [
+      '#md h2','#promo h2','#read h2','#today h2','.secret h2',
       '#mdGrid .mdcard .av','#mdGrid .mdcard b','#mdGrid .mdcard p',
       '#promoMain .tile b','#promoMain .tile p',
       '#notesBox .nt small','#notesBox .nt .msg',
       '#goodsBox .gcard .gb b','#goodsBox .gcard .gb p',
       '#readList .rinfo h3','#readList .au','#readList .rbody',
       '#todayPager .cbody h3','#todayPager .cbody p',
-      '.secret h2','.secret .sub','.secret .btn',
+      '.secret .sub','.secret .btn',
       '#infoBody p'
     ];
     editableSelectors.forEach(function(sel){
@@ -420,8 +427,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
 
   function applyStaticTextEdits(freshDoc, doc){
-    [['.secret h2'],['.secret .sub'],['.secret .btn']].forEach(function(pair){
-      var sel = pair[0];
+    ['#md h2','#promo h2','#read h2','#today h2','.secret h2','.secret .sub','.secret .btn'].forEach(function(sel){
       var liveEl = doc.querySelector(sel), freshEl = freshDoc.querySelector(sel);
       if(liveEl && freshEl) freshEl.innerHTML = liveEl.innerHTML;
     });
@@ -452,6 +458,9 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var dataScript = freshDoc.getElementById('siteData');
     if(dataScript) dataScript.textContent = updatedJson;
     applyStaticTextEdits(freshDoc, doc);
+    if(state.titleOverride[device] != null && freshDoc.querySelector('title')){
+      freshDoc.querySelector('title').textContent = state.titleOverride[device];
+    }
 
     var ov = state.overrides[device];
     var ovStr = Object.keys(ov).map(function(k){ return k+':'+ov[k]; }).join(';');
@@ -475,6 +484,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var old = state.docs[device];
     if(old) old.iframe.remove();
     state.overrides[device] = {};
+    state.titleOverride[device] = null;
     makeFrame(device);
   }
 
@@ -483,6 +493,12 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   document.getElementById('btnExport').addEventListener('click', function(){ exportDevice(state.device); });
   document.getElementById('btnReset').addEventListener('click', function(){
     if(confirm('이 화면의 모든 수정 내용을 초기화할까요?')) resetDevice(state.device);
+  });
+  document.getElementById('pageTitleInput').addEventListener('input', function(e){
+    var d = state.docs[state.device];
+    if(!d || !d.doc) return;
+    d.doc.title = e.target.value;
+    state.titleOverride[state.device] = e.target.value;
   });
 
   buildPanel();
