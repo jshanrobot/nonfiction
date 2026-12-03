@@ -92,28 +92,26 @@ h2{font-size:clamp(20px,5vw,28px)}
 .gcard b{display:block;font-size:13px}
 .gcard p{margin:4px 0 0;font-size:11.5px;color:var(--ink-2)}
 
-/* ---------- 먼저 읽은 책 (세로 3권, 롤링 없음) ---------- */
+/* ---------- 먼저 읽은 책: 모바일 기본은 세로 카드(이미지 위) ---------- */
 .readvert{display:flex;flex-direction:column;gap:16px;margin-top:26px}
-.rd{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
-.rcover{position:relative;flex:none;align-self:flex-start;width:160px;min-height:213px;border-radius:6px;display:block}
-@media(min-width:480px){.rcover{width:200px;min-height:267px}}
-.rcover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;border-radius:4px}
-.rcover .tile span{font-weight:900;font-size:12px;line-height:1.3;color:var(--blue-deep)}
-.rcover img{position:relative;z-index:2;display:block;width:100%;height:auto;border-radius:4px;box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.rd{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.rcover{position:relative;width:100%;aspect-ratio:3/4;border-radius:10px;display:block;margin-bottom:14px}
+.rcover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;border-radius:10px}
+.rcover .tile span{font-weight:900;font-size:13px;line-height:1.3;color:var(--blue-deep)}
+.rcover img{position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.2)}
 .rinfo{flex:1;min-width:0}
 .rinfo .tag{font-size:11px;font-weight:700;color:var(--blue)}
-.rinfo h3{margin:3px 0 0;font-size:15px;line-height:1.35}
+.rinfo h3{margin:3px 0 0;font-size:16px;line-height:1.35}
 .rinfo .au{font-size:12px;color:var(--ink-3);margin-top:2px}
-.rbody{margin:10px 0 6px;font-size:13px;color:var(--ink-2);line-height:1.65;white-space:pre-line}
-.rfull{margin:10px 0 2px}
-.rfull p{margin:0 0 12px;font-size:13.5px;line-height:1.8;color:var(--ink)}
-.more{background:var(--blue-tint);color:var(--blue);border:0;border-radius:999px;font-size:12px;font-weight:700;padding:5px 12px;margin-right:10px}
-.link{display:inline-block;font-size:12px;color:var(--ink-3);margin-top:10px;text-decoration:underline}
+.rbody{margin:10px 0 0;font-size:13px;color:var(--ink-2);line-height:1.65;white-space:pre-line}
+.bookbtn{display:inline-block;margin-top:14px;background:var(--blue);color:var(--on-blue);font-size:12.5px;font-weight:700;padding:10px 20px;border-radius:999px}
 
-/* ---------- 오늘의 책 2x2 롤링 ---------- */
-.todaywrap{margin-top:26px}
-.todaypager{display:flex;overflow:hidden;scroll-snap-type:x mandatory}
-.todaypage{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+/* ---------- 가장 추천하는 오늘의 책: 탭 + 그리드 ---------- */
+.todaytabs{display:flex;gap:8px;overflow-x:auto;margin-top:22px;scrollbar-width:none;padding-bottom:2px}
+.todaytabs::-webkit-scrollbar{display:none}
+.ttab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;font-weight:700;padding:8px 16px;border-radius:999px}
+.ttab.active{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.todaygrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .cover{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:16px;overflow:hidden}
 .cover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center}
@@ -123,12 +121,14 @@ h2{font-size:clamp(20px,5vw,28px)}
 .cbody .tag{font-size:10.5px;font-weight:700;color:var(--blue)}
 .cbody h3{margin:4px 0 2px;font-size:13.5px;line-height:1.35}
 .cbody p{margin:6px 0 0;font-size:11.5px;color:var(--ink-2)}
-.tctl{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
-.arr{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blue);font-size:20px;line-height:1}
-.arr:disabled{opacity:.35;cursor:default}
-.dots{display:flex;gap:6px}
-.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
-.dots i.on{background:var(--blue)}
+
+/* ---------- 하단 안내 아코디언 ---------- */
+.infotoggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:var(--bg-soft);border:0;border-radius:14px;padding:14px;font-size:13px;font-weight:700;color:var(--ink-2);margin-top:16px}
+.infotoggle .chev{display:inline-block;transition:transform .2s}
+.infotoggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.infobody{margin-top:10px;padding:16px 18px;background:var(--bg-soft);border-radius:14px;font-size:12.5px;line-height:1.85;color:var(--ink-2);text-align:left}
+.infobody p{margin:0 0 10px}
+.infobody p:last-child{margin-bottom:0}
 
 /* ---------- 시크릿 ---------- */
 .secret{margin-top:26px;background:linear-gradient(160deg,var(--blue-deep),#1E3A8A);color:#fff;border-radius:24px;padding:38px 22px;text-align:center}
@@ -144,22 +144,24 @@ body[data-view="web"] section{padding-block:72px 8px}
 body[data-view="web"] h1{font-size:40px}
 body[data-view="web"] h2{font-size:30px}
 body[data-view="web"] .sub{max-width:620px;font-size:16px}
-body[data-view="web"] .mdgrid{grid-template-columns:repeat(4,1fr);gap:18px}
+/* MD 소개는 웹에서도 2x2 그대로 (기본 .mdgrid 사용) */
 body[data-view="web"] .mdcard{padding:28px 14px 22px}
 body[data-view="web"] .mdcard .av{width:76px;height:76px;font-size:36px}
 body[data-view="web"] .promo-main{max-width:760px;margin-inline:auto}
-body[data-view="web"] .notes2{grid-template-columns:repeat(4,1fr);gap:16px;max-width:980px;margin-inline:auto}
+/* 메모 3개: 웹에서는 한 줄 3단 */
+body[data-view="web"] .notes2{grid-template-columns:repeat(3,1fr);max-width:900px;margin-inline:auto}
 body[data-view="web"] .goods2{grid-template-columns:repeat(4,1fr);gap:16px;max-width:980px;margin-inline:auto}
-body[data-view="web"] .readvert{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-body[data-view="web"] .readvert .rd{flex-direction:column}
-body[data-view="web"] .readvert .rcover{width:100%;min-height:260px}
-body[data-view="web"] .todaypage{grid-template-columns:repeat(4,1fr);gap:16px}
+/* 먼저 읽은 책: 웹은 이미지 왼쪽 / 소개 오른쪽 */
+body[data-view="web"] .rd{flex-direction:row;align-items:flex-start;gap:22px;padding:22px}
+body[data-view="web"] .rcover{width:200px;flex:none;aspect-ratio:3/4;margin-bottom:0}
+/* 오늘의 책: 웹은 3열 */
+body[data-view="web"] .todaytabs{justify-content:center}
+body[data-view="web"] .todaygrid{grid-template-columns:repeat(3,1fr);gap:18px}
 body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36px}
 @media(max-width:860px){
-  body[data-view="web"] .mdgrid,body[data-view="web"] .notes2,body[data-view="web"] .goods2,body[data-view="web"] .todaypage{grid-template-columns:repeat(2,1fr)}
-  body[data-view="web"] .readvert{grid-template-columns:1fr}
-  body[data-view="web"] .readvert .rd{flex-direction:row}
-  body[data-view="web"] .readvert .rcover{width:160px;min-height:213px}
+  body[data-view="web"] .notes2,body[data-view="web"] .goods2,body[data-view="web"] .todaygrid{grid-template-columns:repeat(2,1fr)}
+  body[data-view="web"] .rd{flex-direction:column}
+  body[data-view="web"] .rcover{width:100%;aspect-ratio:3/4;margin-bottom:14px}
 }
 </style>
 </head>
@@ -192,7 +194,6 @@ body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36
 
 <main class="wrap">
 <section id="md">
-  <div class="emoji" style="text-align:center">🐾</div>
   <h2>비문학 MD를 <span class="mark">소개합니다</span></h2>
   <div class="mdgrid" id="mdGrid"></div>
 </section>
@@ -219,10 +220,8 @@ body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36
 <section id="today">
   <div class="emoji" style="text-align:center">📖</div>
   <h2>가장 추천하는 <span class="mark">오늘의 책</span></h2>
-  <div class="todaywrap">
-    <div class="todaypager" id="todayPager"></div>
-    <div class="tctl"><button type="button" class="arr" id="tprev" aria-label="이전">‹</button><div class="dots" id="todayDots"></div><button type="button" class="arr" id="tnext" aria-label="다음">›</button></div>
-  </div>
+  <div class="todaytabs" id="todayTabs"></div>
+  <div class="todaygrid" id="todayGrid"></div>
   <p class="sample">※ 해제 문구는 샘플입니다. 확정 도서와 MD 해제(90자 이내)로 교체해 주세요.</p>
 </section>
 
@@ -232,6 +231,13 @@ body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36
     <h2>여기까지 오다니...</h2>
     <p class="sub">비문학에 꽤 진심이시군요?<br>독자님을 위한 시크릿 혜택을 준비했어요.<br>아래 버튼을 눌러 입장해 보세요!</p>
     <a class="btn" href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener noreferrer">시크릿 혜택 보러가기 →</a>
+  </div>
+  <button type="button" class="infotoggle" id="infoToggle" aria-expanded="false">안내사항 보기 <span class="chev">⌄</span></button>
+  <div class="infobody" id="infoBody" hidden>
+    <p>· 이벤트 기간: 추후 공지 (TODO: 실제 기간으로 교체)</p>
+    <p>· 참여 중 수집되는 정보(이메일 등)는 안내 목적에 한해 사용되며, 목적 달성 후 파기됩니다.</p>
+    <p>· 굿즈 증정 등 혜택은 수량 소진 시 조기 종료될 수 있습니다.</p>
+    <p>· 문의: TODO@example.com</p>
   </div>
 </section>
 </main>
@@ -265,15 +271,16 @@ body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36
            p:{e:'🐻',n:'정치사회 MD',line:'세상의 결을 읽고 싶은 당신, 성실하게 게으른 관찰자!'},
            s:{e:'🐧',n:'과학 MD',line:'궁금한 건 귀엽게 파고드는 당신, 호기심 탐험가!'}};
   // TODO: 샘플 데이터. 실제 도서/담당 MD/한줄평으로 교체
+  // cat: 오늘의 책 탭 분류용 (h=인문, c=역사/문화, s=과학, p=정치/사회)
   var BOOKS=[
-    {id:'b1',isbn:'9791155818800',pid:'S000218550920',t:'길을 찾는 책 도덕경',md:'h'},
-    {id:'b2',isbn:'9791169814010',pid:'S000218683593',t:'티무르 승전기',md:'h'},
-    {id:'b3',isbn:'9791170874416',pid:'S000219564760',t:'고대 이집트의 밤하늘',md:'s'},
-    {id:'b4',isbn:'9791171715015',pid:'S000217600601',t:'넥스트 씽킹',md:'s'},
-    {id:'b5',isbn:'9791193591529',pid:'S000219940524',t:'케어리스 피플',md:'p'},
-    {id:'b6',isbn:'9791194442592',pid:'S000218668254',t:'다극세계가 온다',md:'p'},
-    {id:'b7',isbn:'9791163144625',pid:'S000219790433',t:'다시 전태일',md:'p'},
-    {id:'b8',isbn:'9791191133400',pid:'S000219518697',t:'4·3, 아카이브로 본 역사',md:'h'}];
+    {id:'b1',isbn:'9791155818800',pid:'S000218550920',t:'길을 찾는 책 도덕경',md:'h',cat:'h'},
+    {id:'b2',isbn:'9791169814010',pid:'S000218683593',t:'티무르 승전기',md:'h',cat:'c'},
+    {id:'b3',isbn:'9791170874416',pid:'S000219564760',t:'고대 이집트의 밤하늘',md:'s',cat:'s'},
+    {id:'b4',isbn:'9791171715015',pid:'S000217600601',t:'넥스트 씽킹',md:'s',cat:'s'},
+    {id:'b5',isbn:'9791193591529',pid:'S000219940524',t:'케어리스 피플',md:'p',cat:'p'},
+    {id:'b6',isbn:'9791194442592',pid:'S000218668254',t:'다극세계가 온다',md:'p',cat:'p'},
+    {id:'b7',isbn:'9791163144625',pid:'S000219790433',t:'다시 전태일',md:'p',cat:'p'},
+    {id:'b8',isbn:'9791191133400',pid:'S000219518697',t:'4·3, 아카이브로 본 역사',md:'h',cat:'c'}];
   var TINTS=['--t1','--t2','--t3','--t4','--t5','--t6','--t7','--t8'];
   // TODO: 예시 표지 2종을 번갈아 노출 중. 실제 도서 확정 시 b.isbn 기반 표지로 교체
   var EX=['https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9791155819470.jpg','https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9788947503396.jpg'];
@@ -325,11 +332,10 @@ body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36
     var a=el('a','pmore','');a.href=p.u;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',p.t+' 자세히 보기');box.appendChild(a);
   })();
 
-  /* ---------- 손글씨 메모 2x2 ---------- */
+  /* ---------- 손글씨 메모 3개 ---------- */
   [['NOTE 01','티셔츠에 새긴 한 줄: NONFICTION IS NOT DEAD YET'],
    ['NOTE 02','패브릭백에도 같은 마음으로: non-fiction is not dead'],
-   ['NOTE 03','지금까지 프로모션 6개, 오늘도 노력 중!'],
-   ['NOTE 04','책상 위 팻말: 정상영업中 🐬🐻🐧']].forEach(function(n){
+   ['NOTE 03','지금까지 프로모션 6개, 오늘도 노력 중!']].forEach(function(n){
     var d=el('div','nt');d.appendChild(el('small','',n[0]));d.appendChild(document.createTextNode(n[1]));$('#notesBox').appendChild(d)});
 
   /* ---------- 이미지+타이틀+소개 2x2 (굿즈) ---------- */
@@ -345,50 +351,54 @@ body[data-view="web"] .secret{max-width:680px;margin-inline:auto;padding:48px 36
     var gb=el('div','gb');gb.appendChild(el('b','',g[0]));gb.appendChild(el('p','',g[2]));d.appendChild(gb);
     $('#goodsBox').appendChild(d)});
 
-  /* ---------- 먼저 읽은 책: 세로 3권, 롤링 없음 ---------- */
+  /* ---------- 먼저 읽은 책: 카드 3개, [MD추천]-[이미지]-[도서명]-[저자명]-[해제]-[도서보기] 순 ---------- */
   var READ=['b5','b6','b7'];
   READ.forEach(function(id,i){
-    var b=byId(id),full=cut(SB,3000),short=cut(full.replace(/\s+/g,' '),100);
+    var b=byId(id),desc=cut(SB.replace(/\s+/g,' '),220);
     var r=el('article','rd');r.appendChild(coverBox(b,i+4,'rcover'));
-    var inf=el('div','rinfo');inf.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));
-    inf.appendChild(el('h3','',b.t));inf.appendChild(el('div','au','저자명'));
-    var sp=el('p','rbody',short);inf.appendChild(sp);
-    var fb=el('div','rfull');fb.hidden=true;
-    full.split(/\n+/).forEach(function(t){if(t.trim())fb.appendChild(el('p','',t.trim()))});inf.appendChild(fb);
-    var bt=el('button','more','전문 보기');bt.type='button';bt.setAttribute('aria-expanded','false');
-    bt.addEventListener('click',function(){
-      var open=fb.hidden;fb.hidden=!open;sp.hidden=open;bt.textContent=open?'접기':'전문 보기';bt.setAttribute('aria-expanded',String(open));
-    });
-    inf.appendChild(bt);
-    var a=el('a','link','책 보러가기');a.href=url(b);a.target='_blank';a.rel='noopener noreferrer';inf.appendChild(a);
+    var inf=el('div','rinfo');
+    inf.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));
+    inf.appendChild(el('h3','',b.t));
+    inf.appendChild(el('div','au','저자명'));
+    inf.appendChild(el('p','rbody',desc));
+    var a=el('a','bookbtn','도서보기');a.href=url(b);a.target='_blank';a.rel='noopener noreferrer';inf.appendChild(a);
     r.appendChild(inf);$('#readList').appendChild(r);
   });
 
-  /* ---------- 오늘의 책: 2x2 카드, 롤링 ---------- */
-  var TODAY=BOOKS.slice(); // 전체 8권. 책이 늘면 자동으로 다음 페이지로 넘어갑니다.
+  /* ---------- 오늘의 책: 탭(전체/인문/역사·문화/과학/정치·사회) + 그리드 ---------- */
+  var CATS=[['all','전체'],['h','인문'],['c','역사/문화'],['s','과학'],['p','정치/사회']];
   (function(){
-    var pager=$('#todayPager'),dots=$('#todayDots'),PER=4,pages=[];
-    for(var i=0;i<TODAY.length;i+=PER)pages.push(TODAY.slice(i,i+PER));
-    pages.forEach(function(group,pi){
-      var page=el('div','todaypage');
-      group.forEach(function(b,gi){
-        var idx=pi*PER+gi,c=el('article','card');c.appendChild(coverBox(b,idx,'cover'));
+    var tabsBox=$('#todayTabs'),grid=$('#todayGrid');
+    function render(cat){
+      grid.textContent='';
+      var list=cat==='all'?BOOKS:BOOKS.filter(function(b){return b.cat===cat});
+      list.forEach(function(b,idx){
+        var c=el('article','card');c.appendChild(coverBox(b,idx,'cover'));
         var body=el('div','cbody');body.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));
         body.appendChild(el('h3','',cut(b.t,25)));body.appendChild(el('p','',cut(SD,90)));c.appendChild(body);
-        page.appendChild(c);
+        grid.appendChild(c);
       });
-      pager.appendChild(page);
-      dots.appendChild(el('i',pi===0?'on':''));
-    });
-    var cur=0,max=pages.length-1;
-    function sync(){
-      dots.querySelectorAll('i').forEach(function(d,k){d.className=k===cur?'on':''});
-      $('#tprev').disabled=cur<=0;$('#tnext').disabled=cur>=max;
     }
-    function go(d){cur=Math.max(0,Math.min(max,cur+d));pager.scrollTo({left:cur*pager.clientWidth,behavior:'smooth'});sync()}
-    $('#tprev').addEventListener('click',function(){go(-1)});
-    $('#tnext').addEventListener('click',function(){go(1)});
-    sync();
+    CATS.forEach(function(c){
+      var b=el('button','ttab',c[1]);b.type='button';b.setAttribute('data-cat',c[0]);
+      if(c[0]==='all')b.classList.add('active');
+      b.addEventListener('click',function(){
+        tabsBox.querySelectorAll('.ttab').forEach(function(x){x.classList.remove('active')});
+        b.classList.add('active');render(c[0]);
+      });
+      tabsBox.appendChild(b);
+    });
+    render('all');
+  })();
+
+  /* ---------- 하단 안내 아코디언 ---------- */
+  (function(){
+    var btn=$('#infoToggle'),body=$('#infoBody');
+    btn.addEventListener('click',function(){
+      var open=body.hidden;
+      body.hidden=!open;
+      btn.setAttribute('aria-expanded',String(open));
+    });
   })();
 })();
 </script>
