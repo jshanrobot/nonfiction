@@ -73,8 +73,14 @@
   },
   "promo": {
     "t": "교보문고 인문교양 대상",
+    "sub": "2027 교보문고 선정 · 진행중",
     "d": "작가·출판인·서점인이 선정한 가장 탁월한 책",
     "u": "https://event.kyobobook.co.kr/make/247642",
+    "gallery": [
+      "https://picsum.photos/seed/bimunhak-01/600/600",
+      "https://picsum.photos/seed/bimunhak-02/600/600",
+      "https://picsum.photos/seed/bimunhak-03/600/600"
+    ],
     "live": 1,
     "img": ""
   },
@@ -242,7 +248,7 @@
 
   --bg:#FAFAFA; --bg-soft:var(--bg2); --card:var(--bg2); --ink:var(--body1); --ink-2:var(--body2); --ink-3:var(--body2);
   --line:var(--bg1); --blue:var(--btn1); --blue-deep:var(--ac1); --blue-tint:var(--bg1); --blue-mark:var(--hl1);
-  --on-blue:var(--bg2); --note:var(--hl2); --note-ink:var(--ac2); --shadow:0 6px 20px rgba(30,58,138,.08);
+  --shadow:0 6px 20px rgba(30,58,138,.08);
   --font:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif; --hand:var(--font);
 
   /* ---- 타이포그래피 위계: 제목1>제목2=본문1>본문2>본문3 (Pretendard 전용) ---- */
@@ -255,8 +261,6 @@
   /* ---- 관리도구에서 개별 조정 가능한 사이즈 변수 (색상은 위 팔레트로 통일) ---- */
   --hero-ratio:1/1; --hero-radius:0 0 28px 28px; --hero-bg:var(--bg1);
   --md-radius:20px; --md-gap:14px; --md-avatar:64px;
-  --promo-bg:var(--hl1); --promo-title:var(--ac1);
-  --note-radius:4px 4px 18px 4px;
   --goods-card-bg:var(--bg2);
   --read-card-bg:var(--bg2); --read-border:var(--bg1); --rcover-w:42%;
   --btn-bg:var(--btn1); --btn-ink:var(--bg2);
@@ -301,19 +305,18 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .mdd-close{display:block;margin:18px auto 0;background:var(--btn1);color:var(--body3);border:0;font-size:var(--fs-b2);font-weight:600;padding:10px 26px;border-radius:999px;cursor:pointer}
 
 /* ---------- 프로모션 ---------- */
-.promo-main{margin-top:26px;position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px;background:var(--promo-bg)}
-.promo-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.promo-main .tile{position:relative;z-index:1}
-.promo-main .tile b{display:block;font-size:var(--fs-b2);font-weight:900;color:var(--promo-title)}
-.promo-main .tile span.live{display:inline-block;margin-top:8px;font-size:var(--fs-b3);background:var(--blue);color:var(--on-blue);border-radius:6px;padding:2px 8px}
-.promo-main .tile p{margin:8px 0 0;font-size:var(--fs-b3);color:var(--ink-2)}
-.promo-main a.pmore{position:absolute;inset:0}
+.promo2{display:flex;flex-direction:column;gap:18px;margin-top:22px}
+.polaroid{align-self:center;width:72%;max-width:260px;background:#fff;border-radius:6px;padding:14px 14px 40px;box-shadow:var(--shadow);transform:rotate(-2deg)}
+.polaroid-photo{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:2px;background:var(--bg1)}
+.polaroid-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
+.polaroid-photo img.on{opacity:1}
+.promo2 .memo{background:var(--bg2);border-radius:18px;padding:22px 18px;display:flex;flex-direction:column}
+.memo .mtitle{margin:0;font-size:var(--fs-b1);font-weight:var(--fw-b1);color:var(--body1)}
+.memo .msub{margin:6px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2);color:var(--body2)}
+.memo .mbody{margin:14px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2);color:var(--body1);line-height:1.6}
+.memobtn{display:inline-block;align-self:flex-start;margin-top:18px;background:var(--btn2);color:var(--body3);border:0;font-size:var(--fs-b2);font-weight:600;padding:10px 22px;border-radius:999px;text-decoration:none}
 
 /* 메모 3개: 세로로 한 줄씩, 300자 이상 긴 문구 */
-.notes2{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px}
-.nt{background:var(--note);color:var(--note-ink);border-radius:var(--note-radius);padding:18px 16px;font-family:var(--hand);font-size:var(--fs-b2);line-height:1.5;box-shadow:var(--shadow);transform:rotate(-1deg)}
-.nt:nth-child(even){transform:rotate(1.2deg)}
-.nt small{display:block;font-family:var(--font);font-size:var(--fs-b3);font-weight:700;opacity:.65;margin-bottom:8px}
 
 .goods2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
 .gcard{background:var(--goods-card-bg);border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -393,10 +396,12 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
 
 <section id="promo">
   <div class="emoji" style="text-align:center">🏃</div>
-  <h2>지금까지 함께 한 <span class="mark">프로젝트</span></h2>
-  <p class="sub">2027년도 우리 같이 달려요!</p>
-  <div class="promo-main" id="promoMain"></div>
-  <div class="notes2" id="notesBox"></div>
+  <h2 style="font-size:var(--fs-h1);font-weight:var(--fw-h1)">지금까지 함께 한 <span class="mark">프로젝트</span></h2>
+  <p class="sub" style="font-size:var(--fs-h2);font-weight:var(--fw-h2)">2027년도 우리 같이 달려요!</p>
+  <div class="promo2" id="promo2">
+    <div class="polaroid" id="promoPolaroid"><div class="polaroid-photo" id="promoPhotoStage"></div></div>
+    <div class="memo" id="promoMemo"></div>
+  </div>
   <div class="goods2" id="goodsBox"></div>
 </section>
 
@@ -498,21 +503,32 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
     $('#mdGrid').appendChild(c);
   });
 
-  /* ---------- 프로모션 ---------- */
-  (function(){ // 중앙 프로모션 이미지 1개 (가장 최신/진행중)
-    var p=DATA.promo,box=$('#promoMain');
-    var tile=el('div','tile');
-    tile.appendChild(el('b','',p.t));
-    if(p.live){var lv=el('span','live','진행중');tile.appendChild(document.createElement('br'));tile.appendChild(lv)}
-    tile.appendChild(el('p','',p.d));
-    box.appendChild(tile);
-    if(p.img){var im=new Image();im.alt=p.t;im.src=p.img;im.addEventListener('error',function(){im.remove()});box.appendChild(im)}
-    var a=el('a','pmore','');a.href=p.u;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',p.t+' 자세히 보기');box.appendChild(a);
-  })();
+  /* ---------- 프로모션: 폴라로이드 롤링 사진 + 메모 ---------- */
+  (function(){
+    var p=DATA.promo,memo=$('#promoMemo');
+    memo.appendChild(el('p','mtitle',p.t));
+    if(p.sub)memo.appendChild(el('p','msub',p.sub));
+    memo.appendChild(el('p','mbody',p.d));
+    var btn=el('a','memobtn','이렇게 오픈되었어요');btn.href=p.u;btn.target='_blank';btn.rel='noopener noreferrer';
+    memo.appendChild(btn);
 
-  /* ---------- 손글씨 메모 3개 (세로, 각 300자 이상) ---------- */
-  DATA.notes.forEach(function(n){
-    var d=el('div','nt');d.appendChild(el('small','',n[0]));d.appendChild(el('span','msg',n[1]));$('#notesBox').appendChild(d)});
+    var stage=$('#promoPhotoStage');
+    (p.gallery||[]).forEach(function(src,i){
+      var im=new Image();im.alt=p.t+' 사진 '+(i+1);im.loading='lazy';im.src=src;
+      if(i===0)im.className='on';
+      im.addEventListener('error',function(){im.remove()});
+      stage.appendChild(im);
+    });
+    var imgs=stage.querySelectorAll('img');
+    if(imgs.length>1){
+      var idx=0;
+      setInterval(function(){
+        imgs[idx].classList.remove('on');
+        idx=(idx+1)%imgs.length;
+        imgs[idx].classList.add('on');
+      },3500);
+    }
+  })();
 
   /* ---------- 이미지+타이틀+소개 2x2 (굿즈) ---------- */
   DATA.goods.forEach(function(g,gi){
