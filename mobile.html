@@ -339,22 +339,32 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .gcard .sq span{font-size:var(--fs-b3);color:var(--ink-3);padding:6px;text-align:center}
 .gcard .sq img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .gcard .gb{padding:10px 12px 14px}
-.gcard b{display:block;font-size:var(--fs-b3)}
-.gcard p{margin:4px 0 0;font-size:var(--fs-b3);color:var(--ink-2)}
+/* 영역2_카드_타이틀1 */
+.gcard b{display:block;font-size:var(--fs-b2)}
+/* 영역2_카드_콘텐츠 */
+.gcard p{margin:4px 0 0;font-size:var(--fs-b2);color:var(--ink-2)}
 
-/* ---------- 먼저 읽은 책: 표지 70% 크기, 한 화면에 표지+문안 ---------- */
+/* ---------- 영역3: 표지(하이퍼링크) + 콘텐츠, 더보기 토글 ---------- */
 .readvert{display:flex;flex-direction:column;gap:16px;margin-top:26px}
-.rd{display:flex;flex-direction:column;background:var(--read-card-bg);border:1px solid var(--read-border);border-radius:18px;padding:16px;min-width:0}
+.rd{position:relative;display:flex;flex-direction:column;background:var(--read-card-bg);border:1px solid var(--read-border);border-radius:18px;padding:16px;min-width:0}
+/* 영역3_표지 */
 .rcover{position:relative;width:var(--rcover-w);align-self:center;aspect-ratio:3/4;border-radius:10px;display:block;margin-bottom:12px}
 .rcover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;border-radius:10px}
 .rcover .tile span{font-weight:900;font-size:var(--fs-b3);line-height:1.3;color:var(--blue-deep)}
 .rcover img{position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.2)}
-.rinfo{flex:1;min-width:0}
+.rinfo{flex:1;min-width:0;position:relative}
+/* 영역3_콘텐츠_MD명 */
 .rinfo .tag{font-size:var(--fs-b3);font-weight:700;color:var(--blue)}
-.rinfo h3{margin:3px 0 0;font-size:var(--fs-b2);line-height:1.35}
+/* 영역3_콘텐츠_타이틀1 */
+.rinfo h3{margin:3px 0 0;font-size:var(--fs-b1);line-height:1.35}
+/* 영역3_콘텐츠_타이틀2 */
 .rinfo .au{font-size:var(--fs-b3);color:var(--ink-3);margin-top:2px}
-.rbody{margin:8px 0 0;font-size:var(--fs-b3);color:var(--ink-2);line-height:1.6;white-space:pre-line}
-.bookbtn{display:inline-block;margin-top:12px;background:var(--btn-bg);color:var(--btn-ink);font-size:var(--fs-b3);font-weight:700;padding:9px 18px;border-radius:999px}
+/* 영역3_콘텐츠_콘텐츠 */
+.rbody{margin:8px 0 0;font-size:var(--fs-b2);color:var(--ink-2);line-height:1.6;white-space:pre-line}
+.readmore{display:none;position:absolute;left:0;right:0;bottom:0;align-items:flex-end;justify-content:center;padding:32px 0 0;background:linear-gradient(rgba(255,255,255,0),var(--read-card-bg) 65%)}
+.readmore button{background:none;border:0;font-size:var(--fs-b3);font-weight:700;color:var(--btn1);cursor:pointer;padding:4px 10px}
+.rinfo.expanded{position:absolute;inset:0;z-index:5;background:var(--read-card-bg);padding:16px;display:flex;flex-direction:column;justify-content:center;border-radius:18px;overflow:visible!important;max-height:none!important}
+.rinfo.expanded .readmore{position:static;background:none;padding-top:10px;justify-content:flex-start}
 
 /* ---------- 가장 추천하는 오늘의 책: 탭 + 2x2 롤링 ---------- */
 .todaytabs{display:flex;gap:8px;overflow-x:auto;margin-top:22px;scrollbar-width:none;padding-bottom:2px}
@@ -425,7 +435,7 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
 
 <section id="read">
   <div class="emoji" style="text-align:center">👀</div>
-  <h2>지금&nbsp;<span class="mark">읽고 있는 책</span></h2>
+  <h2>지금 읽고 있는 책</h2>
   <p class="subtitle">표지, 제목, 저자와 함께 MD가 직접 쓴 해제를 담았어요.</p>
   <div class="readvert" id="readList"></div>
 </section>
@@ -557,7 +567,7 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
     }
   })();
 
-  /* ---------- 이미지+타이틀+소개 2x2 (굿즈) ---------- */
+  /* ---------- 영역2_카드: 이미지-영역2_카드_타이틀1-영역2_카드_콘텐츠 ---------- */
   DATA.goods.forEach(function(g,gi){
     var d=el('div','gcard'),sq=el('div','sq');sq.setAttribute('data-goods-index',gi);sq.appendChild(el('span','',g[0]));
     if(g[1]){var im=new Image();im.alt=g[0];im.src=g[1];im.addEventListener('error',function(){im.remove()});sq.appendChild(im)}
@@ -565,18 +575,36 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
     var gb=el('div','gb');gb.appendChild(el('b','',g[0]));gb.appendChild(el('p','',g[2]));d.appendChild(gb);
     $('#goodsBox').appendChild(d)});
 
-  /* ---------- 먼저 읽은 책: [MD추천]-[이미지]-[도서명]-[저자명]-[해제]-[도서보기] ---------- */
+  /* ---------- 영역3: 표지-콘텐츠_MD명-콘텐츠_타이틀1-콘텐츠_타이틀2-콘텐츠_콘텐츠(+더보기) ---------- */
   var READ=DATA.read;
   READ.forEach(function(id,i){
     var b=byId(id),desc=b.desc||SB;
-    var r=el('article','rd');r.setAttribute('data-book-id',b.id);r.appendChild(coverBox(b,i+4,'rcover'));
+    var r=el('article','rd');r.setAttribute('data-book-id',b.id);
+
+    var cv=coverBox(b,i+4,'rcover');cv.classList.remove('rcover');cv.style.width='100%';cv.style.height='100%';
+    var coverLink=document.createElement('a');coverLink.className='rcover';coverLink.href=url(b);coverLink.target='_blank';coverLink.rel='noopener noreferrer';coverLink.setAttribute('aria-label',b.t+' 도서 상세보기');
+    coverLink.appendChild(cv);r.appendChild(coverLink);
+
     var inf=el('div','rinfo');
-    inf.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));
+    inf.appendChild(el('div','tag',MDS[b.md].n+' 추천'));
     inf.appendChild(el('h3','',b.t));
     inf.appendChild(el('div','au',b.author||'저자명'));
     inf.appendChild(el('p','rbody',desc));
-    var a=el('a','bookbtn','도서보기');a.href=url(b);a.target='_blank';a.rel='noopener noreferrer';inf.appendChild(a);
-    r.appendChild(inf);$('#readList').appendChild(r);
+    var more=el('div','readmore'),moreBtn=el('button','','더보기');moreBtn.type='button';more.appendChild(moreBtn);inf.appendChild(more);
+    r.appendChild(inf);
+    $('#readList').appendChild(r);
+
+    var ch=coverLink.getBoundingClientRect().height;
+    if(ch>0){
+      inf.style.maxHeight=ch+'px';inf.style.overflow='hidden';
+      if(inf.scrollHeight>ch+2){
+        more.style.display='flex';
+        moreBtn.addEventListener('click',function(){
+          var open=inf.classList.toggle('expanded');
+          moreBtn.textContent=open?'접기':'더보기';
+        });
+      }
+    }
   });
 
   /* ---------- 오늘의 책: 탭(전체/인문/역사·문화/과학/정치·사회) + 2x2 롤링 ---------- */
