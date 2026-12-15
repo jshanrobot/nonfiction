@@ -188,11 +188,18 @@
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{
-  --bg:#FFFFFF; --bg-soft:#F4F7FD; --card:#FFFFFF; --ink:#16213B; --ink-2:#4B5878; --ink-3:#8A94AD;
-  --line:#E3E9F6; --blue:#2F6FED; --blue-deep:#0B3D91; --blue-tint:#EAF0FD; --blue-mark:#CFE0FF;
-  --bar:#F1F4FA; --on-blue:#FFFFFF; --note:#FFF8DC; --note-ink:#3A3321; --shadow:0 6px 20px rgba(30,58,138,.08);
-  --t1:#DCE8FF; --t2:#D6EEF7; --t3:#E4E1FA; --t4:#DDEBFF; --t5:#D3E4F5; --t6:#E8E6FF; --t7:#D9E7F2; --t8:#E0EAFF;
-  --hist-bg:#FBEEDC; --hist-ink:#7A4B12;
+  /* ---- 컬러 팔레트: 배경1-3 / 하이라이트1-3 / 강조1-3 / 버튼1-3 / 타이틀1-2 / 본문1-2 ---- */
+  --bg1:#eff4fc; --bg2:#fcf9ef; --bg3:#fcf1ef;
+  --hl1:#d1e1ff; --hl2:#fff3d1; --hl3:#ffd7d1;
+  --ac1:#153c8c; --ac2:#8c7015; --ac3:#8c2415;
+  --btn1:#658AD1; --btn2:#FFE590; --btn3:#EF533A;
+  --title1:#111111; --title2:#222222;
+  --body1:#363636; --body2:#555555;
+
+  --bg:var(--bg1); --bg-soft:var(--bg2); --card:var(--bg2); --ink:var(--body1); --ink-2:var(--body2); --ink-3:var(--body2);
+  --line:var(--bg1); --blue:var(--btn1); --blue-deep:var(--ac1); --blue-tint:var(--bg1); --blue-mark:var(--hl1);
+  --on-blue:var(--bg2); --note:var(--hl2); --note-ink:var(--ac2); --shadow:0 6px 20px rgba(30,58,138,.08);
+  --hist-bg:var(--hl2); --hist-ink:var(--ac2);
   --font:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif; --hand:var(--font);
 
   /* ---- 타이포그래피 위계: 제목1>제목2=본문1>본문2>본문3 (Pretendard 전용) ---- */
@@ -202,32 +209,20 @@
   --fs-b2:16px; --fw-b2:400;
   --fs-b3:13px; --fw-b3:400;
 
-  /* ---- 관리도구에서 개별 조정 가능한 컬러/사이즈 변수 ---- */
-  --hero-ratio:1/1; --hero-radius:0 0 28px 28px; --hero-bg:#F4F7FD;
-  --md-bg-h:#F4F7FD; --md-ink-h:#16213B; --md-bg-p:#F4F7FD; --md-ink-p:#16213B; --md-bg-s:#F4F7FD; --md-ink-s:#16213B;
+  /* ---- 관리도구에서 개별 조정 가능한 사이즈 변수 (색상은 위 팔레트로 통일) ---- */
+  --hero-ratio:1/1; --hero-radius:0 0 28px 28px; --hero-bg:var(--bg1);
+  --md-bg-h:var(--bg1); --md-ink-h:var(--ac1); --md-bg-p:var(--bg3); --md-ink-p:var(--ac3); --md-bg-s:var(--bg2); --md-ink-s:var(--ac2);
   --md-radius:20px; --md-gap:14px; --md-avatar:64px;
-  --promo-bg:#DCE8FF; --promo-title:#0B3D91;
+  --promo-bg:var(--hl1); --promo-title:var(--ac1);
   --note-radius:4px 4px 18px 4px;
-  --goods-card-bg:#FFFFFF;
-  --read-card-bg:#FFFFFF; --read-border:#E3E9F6; --rcover-w:42%;
-  --btn-bg:#2F6FED; --btn-ink:#FFFFFF;
-  --today-card-bg:#FFFFFF; --today-cols:2;
-  --tab-active-bg:#2F6FED; --tab-active-ink:#FFFFFF;
-  --secret-bg1:#0B3D91; --secret-bg2:#1E3A8A; --secret-ink:#FFFFFF; --secret-btn-bg:#FFFFFF; --secret-btn-ink:#0B3D91; --secret-radius:24px;
-  --info-bg:#F4F7FD; --info-ink:#4B5878;
+  --goods-card-bg:var(--bg2);
+  --read-card-bg:var(--bg2); --read-border:var(--bg1); --rcover-w:42%;
+  --btn-bg:var(--btn1); --btn-ink:var(--bg2);
+  --today-card-bg:var(--bg2); --today-cols:2;
+  --tab-active-bg:var(--btn1); --tab-active-ink:var(--bg2);
+  --secret-bg1:var(--ac1); --secret-bg2:var(--btn1); --secret-ink:var(--bg2); --secret-btn-bg:var(--bg2); --secret-btn-ink:var(--ac1); --secret-radius:24px;
+  --info-bg:var(--bg1); --info-ink:var(--body2);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0E1424; --bg-soft:#141C32; --card:#18213A; --ink:#EAF0FF; --ink-2:#B3BEDB; --ink-3:#7F8CAD;
-  --line:#26314F; --blue:#6E9CFF; --blue-deep:#9DBBFF; --blue-tint:#1C2A52; --blue-mark:#2A4A93;
-  --bar:#18213A; --on-blue:#0E1424; --note:#3A3520; --note-ink:#F5EBC4; --shadow:0 6px 20px rgba(0,0,0,.35);
-  --t1:#223158; --t2:#1E3A4C; --t3:#2B2A55; --t4:#233560; --t5:#1F3550; --t6:#2C2B5E; --t7:#20384A; --t8:#26325C;
-  --hist-bg:#3A2E1C; --hist-ink:#F0CFA0; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0E1424; --bg-soft:#141C32; --card:#18213A; --ink:#EAF0FF; --ink-2:#B3BEDB; --ink-3:#7F8CAD;
-  --line:#26314F; --blue:#6E9CFF; --blue-deep:#9DBBFF; --blue-tint:#1C2A52; --blue-mark:#2A4A93;
-  --bar:#18213A; --on-blue:#0E1424; --note:#3A3520; --note-ink:#F5EBC4; --shadow:0 6px 20px rgba(0,0,0,.35);
-  --t1:#223158; --t2:#1E3A4C; --t3:#2B2A55; --t4:#233560; --t5:#1F3550; --t6:#2C2B5E; --t7:#20384A; --t8:#26325C;
-  --hist-bg:#3A2E1C; --hist-ink:#F0CFA0; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-b3);font-weight:var(--fw-b3);line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
@@ -237,10 +232,10 @@ button{font-family:inherit;cursor:pointer}
 section{padding-block:56px 8px;scroll-margin-top:52px}
 .emoji{font-size:40px;line-height:1}
 h1,h2{margin:12px 0 0;letter-spacing:-.02em;text-align:center}
-h1{font-size:var(--fs-h1);font-weight:var(--fw-h1)}
-h2{font-size:var(--fs-h2);font-weight:var(--fw-h2)}
+h1{font-size:var(--fs-h1);font-weight:var(--fw-h1);color:var(--title1)}
+h2{font-size:var(--fs-h2);font-weight:var(--fw-h2);color:var(--title2)}
 .mark{background:linear-gradient(transparent 58%,var(--blue-mark) 58%);padding:0 4px}
-.sub{margin:14px auto 0;max-width:480px;text-align:center;color:var(--ink-2);font-size:var(--fs-b1);font-weight:var(--fw-b1)}
+.sub{margin:14px auto 0;max-width:480px;text-align:center;color:var(--body1);font-size:var(--fs-b1);font-weight:var(--fw-b1)}
 
 /* ---------- 헤더 (기존 대비 2배 높이) ---------- */
 .heroimg{width:100%;aspect-ratio:var(--hero-ratio);border-radius:var(--hero-radius);background:var(--hero-bg);display:grid;place-items:center;overflow:hidden;position:relative}
