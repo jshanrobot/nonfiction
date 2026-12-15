@@ -253,10 +253,10 @@
 
   /* ---- 타이포그래피 위계: 제목1>제목2=본문1>본문2>본문3 (Pretendard 전용) ---- */
   --fs-h1:40px; --fw-h1:800;
-  --fs-h2:28px; --fw-h2:700;
-  --fs-b1:28px; --fw-b1:600;
-  --fs-b2:18px; --fw-b2:400;
-  --fs-b3:14px; --fw-b3:400;
+  --fs-h2:18px; --fw-h2:700;
+  --fs-b1:18px; --fw-b1:600;
+  --fs-b2:16px; --fw-b2:400;
+  --fs-b3:13px; --fw-b3:400;
 
   /* ---- 관리도구에서 개별 조정 가능한 사이즈 변수 (색상은 위 팔레트로 통일) ---- */
   --hero-ratio:32/7; --hero-radius:0 0 28px 28px; --hero-bg:var(--bg1);
@@ -276,12 +276,15 @@ a{color:inherit;text-decoration:none}
 button{font-family:inherit;cursor:pointer}
 .wrap{max-width:1140px;margin:0 auto;padding-inline:max(32px,env(safe-area-inset-left,0px)) max(32px,env(safe-area-inset-right,0px))}
 section{padding-block:72px 8px;scroll-margin-top:52px}
-.emoji{font-size:40px;line-height:1}
+.emoji{font-size:var(--fs-h1);line-height:1}
 h1,h2{margin:12px 0 0;letter-spacing:-.02em;text-align:center}
 h1{font-size:var(--fs-h1);font-weight:var(--fw-h1);color:var(--title1)}
-h2{font-size:var(--fs-h2);font-weight:var(--fw-h2);color:var(--title2)}
+/* 모든 영역의 '타이틀'은 제목1 크기로 통일 */
+h2{font-size:var(--fs-h1);font-weight:var(--fw-h1);color:var(--title1)}
 .mark{background:linear-gradient(transparent 58%,var(--blue-mark) 58%);padding:0 4px}
 .sub{margin:14px auto 0;max-width:620px;text-align:center;color:var(--body1);font-size:var(--fs-b1);font-weight:var(--fw-b1)}
+/* 모든 영역의 '서브타이틀'은 제목2 크기로 통일 */
+.subtitle{margin:14px auto 0;max-width:620px;text-align:center;color:var(--title2);font-size:var(--fs-h2);font-weight:var(--fw-h2)}
 
 /* 모든 본문 블록을 '오늘도 달리는 중' 프로모션 이미지 폭(760px)에 맞춰 통일 */
 .narrow{max-width:760px;margin-inline:auto}
@@ -295,10 +298,15 @@ h2{font-size:var(--fs-h2);font-weight:var(--fw-h2);color:var(--title2)}
 .mdcard{background:var(--bg1);border-radius:var(--md-radius);padding:28px 14px 22px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .mdcard .av{width:var(--md-avatar);height:var(--md-avatar);border-radius:50%;overflow:hidden;background:var(--card);display:grid;place-items:center;font-size:36px;margin:0 auto 10px;box-shadow:var(--shadow)}
 .mdcard .av img{width:100%;height:100%;object-fit:cover;display:block}
-.mdname{display:block;font-size:var(--fs-b1);font-weight:var(--fw-b1);color:var(--body1)}
-.mdcat{margin:4px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2);color:var(--body2)}
+/* 영역1_콘텐츠_타이틀1 (예: 한지수 MD) */
+.mdname{display:block;font-size:var(--fs-b2);font-weight:var(--fw-b1);color:var(--body1)}
+/* 영역1_콘텐츠_타이틀2 (예: 과학) */
+.mdcat{margin:4px 0 0;font-size:var(--fs-b3);font-weight:var(--fw-b2);color:var(--body2)}
+/* 영역1_콘텐츠_콘텐츠 (설명) */
 .mdintro{margin:8px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2);color:var(--body1);padding-inline:2px;line-height:1.5}
+/* 영역1_콘텐츠_버튼 (친해지기/함께하기) */
 .mdbtn{display:inline-block;margin-top:14px;background:var(--btn1);color:var(--body3);border:0;font-size:var(--fs-b2);font-weight:600;padding:10px 22px;border-radius:999px;cursor:pointer;text-decoration:none}
+/* 영역1_콘텐츠_팝업 */
 dialog.mddlg{border:0;border-radius:20px;padding:28px 24px;max-width:360px;width:88vw;box-shadow:var(--shadow);background:var(--card);color:var(--body1)}
 dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .mdd-name{margin:0 0 16px;font-size:var(--fs-h2);font-weight:var(--fw-h2);color:var(--title2);text-align:center}
@@ -308,16 +316,23 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .mdd-close{display:block;margin:18px auto 0;background:var(--btn1);color:var(--body3);border:0;font-size:var(--fs-b2);font-weight:600;padding:10px 26px;border-radius:999px;cursor:pointer}
 
 /* ---------- 프로모션 ---------- */
-.promo2{display:flex;gap:32px;align-items:stretch;margin-top:26px}
-.promo2 .memo{flex:1;background:var(--bg2);border-radius:20px;padding:28px 26px;display:flex;flex-direction:column;justify-content:center}
+.promo2{display:flex;flex-direction:column;gap:20px;margin-top:26px}
+/* 영역2_콘텐츠1_롤링: 메모지 프레임 없이 가로로 긴 사진 영역 */
+.promoRollStage{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:var(--bg1)}
+.promoRollStage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease}
+.promoRollStage img.on{opacity:1}
+.rtctl{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}
+.rtctl .dots i{cursor:pointer}
+/* 영역2_콘텐츠1_메모 */
+.promo2 .memo{background:var(--bg2);border-radius:20px;padding:28px 26px;display:flex;flex-direction:column;align-items:center;text-align:center}
+/* 영역2_콘텐츠1_메모_타이틀1 */
 .memo .mtitle{margin:0;font-size:var(--fs-b1);font-weight:var(--fw-b1);color:var(--body1)}
-.memo .msub{margin:6px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2);color:var(--body2)}
+/* 영역2_콘텐츠1_메모_타이틀2 */
+.memo .msub{margin:6px 0 0;font-size:var(--fs-b3);font-weight:var(--fw-b2);color:var(--body2)}
+/* 영역2_콘텐츠1_메모_콘텐츠 */
 .memo .mbody{margin:14px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2);color:var(--body1);line-height:1.6}
-.memobtn{display:inline-block;align-self:flex-start;margin-top:18px;background:var(--btn2);color:var(--body3);border:0;font-size:var(--fs-b2);font-weight:600;padding:10px 22px;border-radius:999px;text-decoration:none}
-.polaroid{flex:0 0 300px;background:#fff;border-radius:6px;padding:18px 18px 54px;box-shadow:var(--shadow);transform:rotate(-2deg)}
-.polaroid-photo{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:2px;background:var(--bg1)}
-.polaroid-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
-.polaroid-photo img.on{opacity:1}
+/* 영역2_콘텐츠1_메모_버튼 */
+.memobtn{display:inline-block;margin-top:18px;background:var(--btn2);color:var(--body3);border:0;font-size:var(--fs-b2);font-weight:600;padding:10px 22px;border-radius:999px;text-decoration:none}
 
 /* 메모 3개: 한 줄 3단, 300자 이상 긴 문구 */
 
@@ -389,8 +404,6 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
   .goods2,.todaypage{grid-template-columns:repeat(2,1fr)}
   .rd{flex-direction:column}
   .rcover{width:100%;aspect-ratio:3/4}
-  .promo2{flex-direction:column}
-  .polaroid{flex:0 0 auto;align-self:center;width:72%;max-width:300px}
 }
 </style>
 </head>
@@ -403,33 +416,37 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
 
 <main class="wrap">
 <section id="md">
-  <div class="emoji" style="text-align:center;font-size:var(--fs-h1)">🙌</div>
+  <div class="emoji" style="text-align:center">🙌</div>
   <h2>TEAM-비문학을&nbsp;<span class="mark">소개합니다</span></h2>
-  <p class="sub" style="font-size:var(--fs-h2);font-weight:var(--fw-h2)">다양한 분야를 사랑하는 MD들이 한 자리에 모였어요.</p>
+  <p class="subtitle">다양한 분야를 사랑하는 MD들이 한 자리에 모였어요.</p>
   <div class="mdgrid narrow" id="mdGrid"></div>
 </section>
 
 <section id="promo">
   <div class="emoji" style="text-align:center">🏃</div>
-  <h2 style="font-size:var(--fs-h1);font-weight:var(--fw-h1)">지금까지 함께 한&nbsp;<span class="mark">프로젝트</span></h2>
-  <p class="sub" style="font-size:var(--fs-h2);font-weight:var(--fw-h2)">2027년도 우리 같이 달려요!</p>
+  <h2>지금까지 함께 한&nbsp;<span class="mark">프로젝트</span></h2>
+  <p class="subtitle">2027년도 우리 같이 달려요!</p>
   <div class="promo2 narrow" id="promo2">
+    <div class="promoRoll">
+      <div class="promoRollStage" id="promoPhotoStage"></div>
+      <div class="rtctl"><button type="button" class="arr" id="promoPrev" aria-label="이전 사진">‹</button><div class="dots" id="promoDots"></div><button type="button" class="arr" id="promoNext" aria-label="다음 사진">›</button></div>
+    </div>
     <div class="memo" id="promoMemo"></div>
-    <div class="polaroid" id="promoPolaroid"><div class="polaroid-photo" id="promoPhotoStage"></div></div>
   </div>
   <div class="goods2 narrow" id="goodsBox"></div>
 </section>
 
 <section id="read">
   <div class="emoji" style="text-align:center">👀</div>
-  <h2><h2 data-editable="1" style="outline: rgb(47, 111, 237) solid 2px; outline-offset: 1px;">지금&nbsp;<span class="mark" style="background-image: linear-gradient(rgba(0, 0, 0, 0) 58%, rgb(207, 224, 255) 58%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; background-attachment: scroll; background-origin: padding-box; background-clip: border-box;">읽고 있는 책</span></h2></h2>
-  <p class="sub">저랑 교환 독서 할래요?</p>
+  <h2>지금&nbsp;<span class="mark">읽고 있는 책</span></h2>
+  <p class="subtitle">저랑 교환 독서 할래요?</p>
   <div class="readvert narrow" id="readList"></div>
 </section>
 
 <section id="today">
   <div class="emoji" style="text-align:center">📖</div>
-  <h2><span class="mark">오늘의 책</span><span style="letter-spacing: -0.02em;">으로 선정된 비문학</span></h2>
+  <h2><span class="mark">오늘의 책</span>으로 선정된 비문학</h2>
+  <p class="subtitle">MD들이 직접 고른, 오늘의 추천 한 권이에요.</p>
   <div class="todaytabs narrow" id="todayTabs"></div>
   <div class="todaywrap narrow">
     <div class="todaypager" id="todayPager"></div>
@@ -441,6 +458,7 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
   <div class="secret narrow">
     <div class="emoji">🤫</div>
     <h2>TEAM-비문학, 리크루팅!</h2>
+    <p class="subtitle">지금 바로 팀비문학에 가입해보세요!</p>
     <p class="sub"><div>탐구하고 연결하며&nbsp;</div><div>인식의 범위를 넓히는 독자들.</div><div>팀비문학의 일원이 되어주세요.&nbsp;</div><div><br></div><div>＊ 지원자격 :&nbsp;&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">비문학 도서를 사랑하는 독자.&nbsp;</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">＊</span><span style="background-color: rgba(0, 0, 0, 0);">&nbsp;&nbsp;</span>가입기간 :&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">2026년 12월 16일 ~ 2027년 1월 10일</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">＊</span><span style="background-color: rgba(0, 0, 0, 0);">&nbsp;&nbsp;</span>가입방법 :&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">'가입하기' 버튼을 클릭해 가입</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">＊</span><span style="background-color: rgba(0, 0, 0, 0);">&nbsp;</span>팀비문학의 복지 :</div><div>&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">e교환권, 큐레이션 레터, 강연 초대, 독서모임 등&nbsp;</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">2027년 다양한 전용 혜택을 준비중이에요.</span></div><div><br></div></p>
     <a class="btn" href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener noreferrer">가입하기</a>
   </div>
@@ -520,7 +538,7 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
     $('#mdGrid').appendChild(c);
   });
 
-  /* ---------- 프로모션: 폴라로이드 롤링 사진 + 메모 ---------- */
+  /* ---------- 영역2_콘텐츠1: 롤링 사진(화살표+점) + 메모 ---------- */
   (function(){
     var p=DATA.promo,memo=$('#promoMemo');
     memo.appendChild(el('p','mtitle',p.t));
@@ -529,21 +547,28 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
     var btn=el('a','memobtn','이렇게 오픈되었어요');btn.href=p.u;btn.target='_blank';btn.rel='noopener noreferrer';
     memo.appendChild(btn);
 
-    var stage=$('#promoPhotoStage');
+    var stage=$('#promoPhotoStage'),dots=$('#promoDots');
     (p.gallery||[]).forEach(function(src,i){
       var im=new Image();im.alt=p.t+' 사진 '+(i+1);im.loading='lazy';im.src=src;
       if(i===0)im.className='on';
       im.addEventListener('error',function(){im.remove()});
       stage.appendChild(im);
+      dots.appendChild(el('i',i===0?'on':''));
     });
-    var imgs=stage.querySelectorAll('img');
+    var imgs=stage.querySelectorAll('img'),dotEls=dots.querySelectorAll('i'),idx=0,timer=null;
+    function show(i){
+      imgs[idx].classList.remove('on');dotEls[idx].className='';
+      idx=(i+imgs.length)%imgs.length;
+      imgs[idx].classList.add('on');dotEls[idx].className='on';
+    }
+    function restart(){if(timer)clearInterval(timer);timer=setInterval(function(){show(idx+1)},3500)}
     if(imgs.length>1){
-      var idx=0;
-      setInterval(function(){
-        imgs[idx].classList.remove('on');
-        idx=(idx+1)%imgs.length;
-        imgs[idx].classList.add('on');
-      },3500);
+      $('#promoPrev').addEventListener('click',function(){show(idx-1);restart()});
+      $('#promoNext').addEventListener('click',function(){show(idx+1);restart()});
+      dotEls.forEach(function(d,i){d.addEventListener('click',function(){show(i);restart()})});
+      restart();
+    }else{
+      $('#promoPrev').disabled=true;$('#promoNext').disabled=true;
     }
   })();
 
