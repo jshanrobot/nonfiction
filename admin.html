@@ -7,8 +7,9 @@
 <style>
 :root{--bg:#F4F6FB;--panel:#FFFFFF;--line:#E3E8F2;--ink:#16213B;--ink-2:#5B6782;--accent:#2F6FED;--accent-ink:#FFFFFF}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink)}
-header.top{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+html,body{height:100%}
+body{margin:0;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+header.top{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;z-index:30;flex-wrap:wrap}
 header.top h1{font-size:16px;margin:0;white-space:nowrap}
 .devtabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .devtabs button{border:0;background:var(--panel);color:var(--ink-2);font:inherit;font-weight:700;font-size:13px;padding:8px 16px;cursor:pointer}
@@ -17,9 +18,9 @@ header.top h1{font-size:16px;margin:0;white-space:nowrap}
 .btn{border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .btn.primary{background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
-main{display:flex;gap:0;align-items:flex-start}
-#panel{width:430px;flex:none;max-height:calc(100vh - 56px);overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px 60px}
-#previewWrap{flex:1;min-width:0;padding:22px;display:flex;justify-content:center}
+main{display:flex;gap:0;align-items:stretch;flex:1;min-height:0}
+#panel{width:430px;flex:none;height:100%;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px 60px}
+#previewWrap{flex:1;min-width:0;height:100%;overflow-y:auto;padding:22px;display:flex;justify-content:center}
 #previewHost{position:relative;width:100%;max-width:1180px}
 .preview-frame{width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 10px 30px rgba(16,30,70,.08)}
 .preview-frame.mobileframe{max-width:420px;margin:0 auto;display:block;height:900px}
@@ -48,9 +49,11 @@ details.group details.group{margin:8px 12px}
 .itemcard>.hd{font-size:12px;font-weight:700;color:var(--accent);padding:4px 12px}
 footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 @media(max-width:980px){
-  main{flex-direction:column}
-  #panel{width:100%;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
-  #previewWrap{width:100%}
+  html,body{height:auto}
+  body{overflow:visible}
+  main{flex-direction:column;height:auto}
+  #panel{width:100%;height:auto;overflow-y:visible;border-right:0;border-bottom:1px solid var(--line)}
+  #previewWrap{width:100%;height:auto;overflow-y:visible}
 }
 </style>
 </head>
@@ -160,10 +163,78 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     state.docs[device] = {iframe: ifr, scrollPos: 0};
     ifr.addEventListener('load', function(){
       var d = state.docs[device];
-      if(!d || !d.scrollPos) return;
-      try{ ifr.contentWindow.scrollTo(0, d.scrollPos); }catch(e){}
+      if(!d) return;
+      if(d.scrollPos){ try{ ifr.contentWindow.scrollTo(0, d.scrollPos); }catch(e){} }
+      try{ enableInlineEditing(ifr.contentDocument); }catch(e){}
     });
     return ifr;
+  }
+
+  /* ---------- 미리보기 화면에서 직접 클릭해 텍스트 수정 ---------- */
+  function enableInlineEditing(doc){
+    var style = doc.createElement('style');
+    style.textContent =
+      '[data-ax]{outline:1px dashed transparent;cursor:text;border-radius:3px}'+
+      '[data-ax]:hover{outline-color:#2F6FED}'+
+      '[data-ax]:focus{outline:2px solid #2F6FED;outline-offset:1px}';
+    doc.head.appendChild(style);
+
+    function bind(el, path, opt){
+      if(!el || !path) return;
+      el.setAttribute('contenteditable','true');
+      el.setAttribute('data-ax', path);
+      el.addEventListener('input', function(){
+        var v = el.textContent;
+        if(opt && opt.prefix && v.indexOf(opt.prefix)===0) v = v.slice(opt.prefix.length);
+        pset(path, v);
+        refreshPanelInputs(path);
+      });
+      el.addEventListener('blur', function(){ scheduleRender(true); });
+      el.addEventListener('keydown', function(e){ if(e.key==='Enter' && !(opt && opt.multiline)){ e.preventDefault(); el.blur(); } });
+    }
+
+    var MDKEYS = ['h','p','s','c'];
+    doc.querySelectorAll('.mdcard').forEach(function(card, i){
+      var k = MDKEYS[i]; if(!k) return;
+      bind(card.querySelector('.mdname'), 'mds.'+k+'.n');
+      bind(card.querySelector('.mdcat'), 'mds.'+k+'.cat');
+      bind(card.querySelector('.mdintro'), 'mds.'+k+'.intro', {multiline:true});
+    });
+
+    bind(doc.getElementById('promoMemo') && doc.getElementById('promoMemo').querySelector('.mtitle'), 'promo.t');
+    bind(doc.getElementById('promoMemo') && doc.getElementById('promoMemo').querySelector('.msub'), 'promo.sub');
+    bind(doc.getElementById('promoMemo') && doc.getElementById('promoMemo').querySelector('.mbody'), 'promo.d', {multiline:true});
+
+    doc.querySelectorAll('#goodsBox .gcard').forEach(function(card, i){
+      bind(card.querySelector('.gb b'), 'goods['+i+'][0]');
+      bind(card.querySelector('.gb p'), 'goods['+i+'][2]', {multiline:true});
+    });
+
+    function bookIdx(bid){ return (DATA.books||[]).map(function(b){return b.id}).indexOf(bid); }
+    doc.querySelectorAll('#readList .rd[data-book-id]').forEach(function(rd){
+      var idx = bookIdx(rd.getAttribute('data-book-id')); if(idx<0) return;
+      bind(rd.querySelector('.rinfo h3'), 'books['+idx+'].t');
+      bind(rd.querySelector('.rinfo .au'), 'books['+idx+'].author');
+      bind(rd.querySelector('.rinfo .rbody'), 'books['+idx+'].desc', {multiline:true});
+    });
+    doc.querySelectorAll('#todayPager .card').forEach(function(card){
+      var bidEl = card.querySelector('[data-book-id]'); if(!bidEl) return;
+      var idx = bookIdx(bidEl.getAttribute('data-book-id')); if(idx<0) return;
+      bind(card.querySelector('.cbody h3'), 'books['+idx+'].t');
+      bind(card.querySelector('.cbody .au'), 'books['+idx+'].author');
+      var ps = card.querySelectorAll('.cbody p');
+      bind(ps[ps.length-1], 'books['+idx+'].td', {multiline:true});
+    });
+
+    bind(doc.getElementById('jobBadge'), 'job.badge');
+    bind(doc.getElementById('jobLead'), 'job.lead');
+    doc.querySelectorAll('#jobList .jr').forEach(function(jr, i){
+      bind(jr.querySelector('dt'), 'job.rows['+i+'].dt');
+      bind(jr.querySelector('dd'), 'job.rows['+i+'].dd', {multiline:true});
+    });
+    doc.querySelectorAll('#infoBody p').forEach(function(p, i){
+      bind(p, 'job.notices['+i+']', {prefix:'· ', multiline:true});
+    });
   }
 
   function switchDevice(device){
@@ -206,10 +277,20 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
   function hint(text){ var h=document.createElement('div'); h.className='hint'; h.textContent=text; return h; }
 
+  function refreshPanelInputs(path){
+    var val = pget(path);
+    document.querySelectorAll('[data-path="'+path.replace(/"/g,'\\"')+'"]').forEach(function(el){
+      if(document.activeElement===el) return; // 지금 직접 타이핑 중인 입력은 건드리지 않음
+      if(el.tagName==='SELECT'){ el.value = (val==null?'':val); }
+      else { el.value = (val==null?'':val); }
+    });
+  }
+
   function textField(path, labelText, multiline){
     var r = row(labelText);
     var input = document.createElement(multiline?'textarea':'input');
     if(!multiline) input.type='text';
+    input.dataset.path = path;
     var cur = pget(path);
     input.value = multiline ? (cur||'').split('\n').join('\n') : (cur==null?'':cur);
     input.addEventListener('input', function(){ pset(path, input.value); scheduleRender(false); });
@@ -219,6 +300,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   function numberField(path, labelText, suffix){
     var r = row(labelText);
     var input = document.createElement('input'); input.type='number';
+    input.dataset.path = path;
     input.value = pget(path);
     input.addEventListener('input', function(){ pset(path, +input.value); scheduleRender(false); });
     r.appendChild(input);
@@ -228,6 +310,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   function selectField(path, labelText, options, allowEmpty){
     var r = row(labelText);
     var sel = document.createElement('select');
+    sel.dataset.path = path;
     if(allowEmpty){ var o0=document.createElement('option'); o0.value=''; o0.textContent='(기본값)'; sel.appendChild(o0); }
     options.forEach(function(opt){
       var o=document.createElement('option'); o.value=opt.value; o.textContent=opt.label; sel.appendChild(o);
@@ -244,8 +327,10 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   function colorHexField(path, labelText){
     var r = row(labelText);
     var input = document.createElement('input'); input.type='color';
+    input.dataset.path = path;
     input.value = pget(path) || '#000000';
     var txt = document.createElement('input'); txt.type='text'; txt.style.flex='0 0 74px';
+    txt.dataset.path = path;
     txt.value = pget(path) || '';
     input.addEventListener('input', function(){ pset(path, input.value); txt.value=input.value; scheduleRender(false); });
     txt.addEventListener('input', function(){ pset(path, txt.value); if(/^#[0-9a-fA-F]{6}$/.test(txt.value))input.value=txt.value; scheduleRender(false); });
