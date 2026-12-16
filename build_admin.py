@@ -219,6 +219,9 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       });
     }else if(secId==='today'){
       dst.books = JSON.parse(JSON.stringify(src.books));
+      dst.today = JSON.parse(JSON.stringify(src.today));
+      dst.todayActiveBg = src.todayActiveBg;
+      dst.todayInactiveBg = src.todayInactiveBg;
     }else if(secId==='secret'){
       dst.job = JSON.parse(JSON.stringify(src.job));
     }
@@ -589,6 +592,14 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var max = nums.length ? Math.max.apply(null, nums) : 0;
     return 'b'+(max+1);
   }
+  function makeBlankBook(id, cat, md){
+    return {
+      id:id, t:'', author:'', publisher:'', isbn:'', pid:'',
+      img:'', linkUrl:'', mdLabel:'', title1:'', title2:'', desc:'',
+      todayTitle1:'', todayTitle2:'', todayBg:'', readBg:'', td:'',
+      md:md, cat:cat, date:''
+    };
+  }
   function buildReadSection(container){
     container.appendChild(headerEditor('read','타이틀'));
 
@@ -609,6 +620,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
         var b = bookById(bid); if(!b) return;
         var c = itemCard('도서 '+(bi+1));
         var ip = 'books.'+bookIndexPath(bid);
+        c.appendChild(tokenColorField(ip+'.readBg', '카드 배경색', true));
         c.appendChild(textField(ip+'.isbn', 'ISBN'));
         c.appendChild(textField(ip+'.pid', '도서코드'));
         c.appendChild(textField(ip+'.t', '도서명'));
@@ -639,11 +651,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       var id = nextBookId();
       var firstCat = (catOptions()[0] && catOptions()[0].value) || 'h';
       var firstMd = Object.keys(DATA.mds||{})[0] || 'h';
-      var newBook = {
-        id:id, t:'', author:'', publisher:'', isbn:'', pid:'',
-        img:'', linkUrl:'', mdLabel:'', title1:'', title2:'', desc:'',
-        md:firstMd, cat:firstCat, date:''
-      };
+      var newBook = makeBlankBook(id, firstCat, firstMd);
       if(!DATA.books) DATA.books = [];
       DATA.books.push(newBook);
       var arr = pget('read');
@@ -657,16 +665,110 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   /* ---------- 영역4: 오늘의 책 ---------- */
   function buildTodaySection(container){
     container.appendChild(headerEditor('today','타이틀'));
-    (DATA.books||[]).forEach(function(b, bi){
-      var c = itemCard(b.t);
-      c.appendChild(selectField('books['+bi+'].cat', '카테고리', catOptions(), false));
-      c.appendChild(textField('books['+bi+'].date', '선정일 (예: 12.1)'));
-      c.appendChild(textField('books['+bi+'].t', '제목'));
-      c.appendChild(textField('books['+bi+'].author', '저자'));
-      c.appendChild(textField('books['+bi+'].td', '설명', true));
-      c.appendChild(textField('books['+bi+'].img', '표지 이미지 URL (비우면 자동)'));
-      container.appendChild(c);
+
+    var colorCard = itemCard('필터 버튼 색상');
+    colorCard.appendChild(hint('클릭(활성화)된 버튼의 글자색은 항상 텍스트4로 고정돼요.'));
+    colorCard.appendChild(tokenColorField('todayActiveBg', '활성화된 버튼 배경 (기본값: 버튼1)', true));
+    colorCard.appendChild(tokenColorField('todayInactiveBg', '활성화되지 않은 버튼 배경 (기본값: 배경1)', true));
+    container.appendChild(colorCard);
+
+    var bulkCard = itemCard('표 붙여넣기로 일괄 추가');
+    bulkCard.appendChild(hint('스프레드시트에서 "ISBN, 도서코드, 도서명, 저자명, 출판사명, 분야명" 6개 열을 그대로 복사해서 아래 칸에 붙여넣고 버튼을 누르면, 입력한 순서 그대로 맨 위에 도서 카드가 추가돼요. 분야명은 "인문/역사·문화/과학/정치·사회/예술·대중문화" 중 하나로 적어주세요(비슷하게만 적어도 자동으로 매칭돼요). 헤더 행(열 이름이 그대로 적힌 첫 줄)이 섞여 있어도 자동으로 무시돼요.'));
+    var bulkTa = document.createElement('textarea'); bulkTa.rows=5; bulkTa.style.width='100%'; bulkTa.style.boxSizing='border-box'; bulkTa.style.margin='0 12px'; bulkTa.style.width='calc(100% - 24px)';
+    bulkTa.placeholder='9791141691998\tS000000479333\t도서명\t저자명\t출판사명\t인문';
+    bulkCard.appendChild(bulkTa);
+    var bulkMsg = hint(''); bulkMsg.style.margin='6px 12px 0';
+    bulkCard.appendChild(bulkMsg);
+    var bulkBtn = document.createElement('button'); bulkBtn.type='button'; bulkBtn.className='btn ghost';
+    bulkBtn.textContent='표 내용 맨 위에 일괄 추가'; bulkBtn.style.margin='8px 12px 10px';
+    bulkBtn.addEventListener('click', function(){
+      var catMap = {};
+      (DATA.cats||[]).forEach(function(c){
+        if(c[0]==='all') return;
+        catMap[c[1]] = c[0];
+        catMap[c[1].replace(/[\s·\/]/g,'')] = c[0];
+      });
+      var lines = bulkTa.value.split(/\r?\n/).map(function(l){return l.replace(/\s+$/,'')}).filter(function(l){return l.trim()!==''});
+      var newIds = [];
+      lines.forEach(function(line){
+        var cells = line.indexOf('\t')>=0 ? line.split('\t') : line.split(',');
+        cells = cells.map(function(c){return (c==null?'':String(c)).trim()});
+        if(/^isbn$/i.test(cells[0]||'')) return; // 헤더 행 무시
+        var isbn=cells[0]||'', pid=cells[1]||'', t=cells[2]||'', author=cells[3]||'', publisher=cells[4]||'', catRaw=(cells[5]||'').trim();
+        if(!isbn && !pid && !t) return;
+        var cat = catMap[catRaw] || catMap[catRaw.replace(/[\s·\/]/g,'')] || (catOptions()[0]&&catOptions()[0].value) || 'h';
+        var firstMd = Object.keys(DATA.mds||{})[0] || 'h';
+        var id = nextBookId();
+        var nb = makeBlankBook(id, cat, firstMd);
+        nb.isbn=isbn; nb.pid=pid; nb.t=t; nb.author=author; nb.publisher=publisher;
+        if(!DATA.books) DATA.books = [];
+        DATA.books.push(nb);
+        newIds.push(id);
+      });
+      if(newIds.length){
+        var arr = pget('today');
+        if(!Array.isArray(arr)){ arr=[]; pset('today', arr); }
+        for(var i=newIds.length-1;i>=0;i--) arr.unshift(newIds[i]);
+        bulkTa.value='';
+        bulkMsg.textContent=newIds.length+'권을 맨 위에 추가했어요.';
+        renderBooks(); scheduleRender(true);
+      }else{
+        bulkMsg.textContent='추가할 수 있는 행을 찾지 못했어요. 탭(또는 쉼표)으로 구분된 ISBN·도서코드·도서명·저자명·출판사명·분야명 순서인지 확인해주세요.';
+      }
     });
+    bulkCard.appendChild(bulkBtn);
+    container.appendChild(bulkCard);
+
+    var listWrap = document.createElement('div');
+    container.appendChild(listWrap);
+
+    function renderBooks(){
+      listWrap.innerHTML = '';
+      (pget('today')||[]).forEach(function(bid, bi){
+        var b = bookById(bid); if(!b) return;
+        var c = itemCard('도서 '+(bi+1));
+        var ip = 'books.'+bookIndexPath(bid);
+        c.appendChild(tokenColorField(ip+'.todayBg', '카드 배경색 (기본값: 배경1)', true));
+        c.appendChild(textField(ip+'.isbn', 'ISBN'));
+        c.appendChild(textField(ip+'.pid', '도서코드'));
+        c.appendChild(textField(ip+'.t', '도서명'));
+        c.appendChild(textField(ip+'.author', '저자명'));
+        c.appendChild(textField(ip+'.publisher', '출판사명'));
+        c.appendChild(selectField(ip+'.cat', '분야명', catOptions(), false));
+        c.appendChild(textField(ip+'.img', '표지 이미지 URL (비우면 ISBN 기준으로 자동 생성)'));
+        c.appendChild(textField(ip+'.linkUrl', '표지 클릭 링크 URL (비우면 도서코드 기준으로 자동 생성)'));
+        c.appendChild(textField(ip+'.todayTitle1', '영역4_콘텐츠_타이틀1 (비우면 도서명과 동일하게 표시)'));
+        c.appendChild(textField(ip+'.todayTitle2', '영역4_콘텐츠_타이틀2 (비우면 "저자명 ｜ 출판사명"으로 자동 표시)'));
+        c.appendChild(textField(ip+'.date', '선정일 (예: 12.1)'));
+        c.appendChild(textField(ip+'.td', '설명', true));
+        var delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn ghost';
+        delBtn.textContent='이 도서 카드 제외'; delBtn.style.margin='0 12px 10px';
+        delBtn.addEventListener('click', function(){
+          var arr = pget('today');
+          var idx = arr.indexOf(bid); if(idx>=0) arr.splice(idx,1);
+          renderBooks(); scheduleRender(true);
+        });
+        c.appendChild(delBtn);
+        listWrap.appendChild(c);
+      });
+    }
+    renderBooks();
+
+    var addBtn = document.createElement('button'); addBtn.type='button'; addBtn.className='btn ghost';
+    addBtn.textContent='+ 도서 카드 추가'; addBtn.style.margin='4px 12px 10px';
+    addBtn.addEventListener('click', function(){
+      var id = nextBookId();
+      var firstCat = (catOptions()[0] && catOptions()[0].value) || 'h';
+      var firstMd = Object.keys(DATA.mds||{})[0] || 'h';
+      var newBook = makeBlankBook(id, firstCat, firstMd);
+      if(!DATA.books) DATA.books = [];
+      DATA.books.push(newBook);
+      var arr = pget('today');
+      if(!Array.isArray(arr)){ arr=[]; pset('today', arr); }
+      arr.push(id);
+      renderBooks(); scheduleRender(true);
+    });
+    container.appendChild(addBtn);
   }
 
   /* ---------- 영역5: 리크루팅(job card) ---------- */
