@@ -114,7 +114,28 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var m = tpl.match(/<script type="application\/json" id="siteData">([\s\S]*?)<\/script>/);
     return JSON.parse(m[1]);
   }
-  var DATA = extractData(TPL.web);
+
+  /* ---------- 웹/모바일이 함께 쓰는 값 vs 화면마다 따로 쓰는 콘텐츠 ----------
+     디자인 마스터(색상·타이포그래피)와 영역 on-off/순서, 카테고리 목록은 웹·모바일이
+     항상 같은 값을 공유한다. 그 외(제목/본문 텍스트, 사진, 버튼 등 '콘텐츠')는 화면마다
+     독립적으로 가질 수 있고, "콘텐츠 영역 관리"의 [웹에 적용]/[모바일에 적용] 버튼으로
+     한쪽 화면의 콘텐츠를 다른 쪽으로 1회성 복사할 수 있다. */
+  var SHARED_KEYS = {design:1, sections:1, cats:1, sd:1, sb:1};
+  function pickShared(d){ var o={}; Object.keys(SHARED_KEYS).forEach(function(k){ o[k]=d[k]; }); return o; }
+  function stripShared(d){ var o={}; Object.keys(d).forEach(function(k){ if(!SHARED_KEYS[k]) o[k]=d[k]; }); return o; }
+
+  var SHARED = pickShared(extractData(TPL.web));
+  var CONTENT = {
+    web: stripShared(extractData(TPL.web)),
+    mobile: stripShared(extractData(TPL.mobile))
+  };
+  function mergeFor(device){
+    var o = {};
+    Object.keys(SHARED).forEach(function(k){ o[k] = SHARED[k]; });
+    Object.keys(CONTENT[device]).forEach(function(k){ o[k] = CONTENT[device][k]; });
+    return o;
+  }
+  var DATA; // 지금 패널에서 편집 중인 화면(state.device)의 공유값+콘텐츠를 합친 뷰
 
   /* ---------- path get/set helper: 'mds.h.likes[2][1]', 'goods[0][2]', 'books[3].cat' ---------- */
   function pathParts(path){
@@ -146,6 +167,17 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   var TOKEN_KEYS = Object.keys(TOKEN_LABELS);
 
   var state = {device:'web', docs:{}, renderTimer:null};
+  function refreshActiveData(){ DATA = mergeFor(state.device); }
+  refreshActiveData();
+
+  function applyContentTo(target){
+    var label = target==='web' ? '웹' : '모바일';
+    var fromLabel = state.device==='web' ? '웹' : '모바일';
+    if(!confirm('지금 화면(' + fromLabel + ')의 콘텐츠 내용을 ' + label + ' 화면에 그대로 복사할까요?\n' + label + ' 화면에 따로 입력해둔 텍스트·사진·색상은 덮어써집니다. (디자인 마스터와 영역 on-off/순서는 원래부터 웹·모바일이 함께 쓰므로 영향 없음)')) return;
+    CONTENT[target] = JSON.parse(JSON.stringify(CONTENT[state.device]));
+    scheduleRender(true);
+    alert(label + ' 화면에 적용했어요. 이제 ' + label + ' 탭으로 가서 줄바꿈 등을 그 화면에 맞게 따로 다듬을 수 있어요.');
+  }
 
   function scheduleRender(immediate){
     if(state.renderTimer)clearTimeout(state.renderTimer);
@@ -162,7 +194,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       var win = d.iframe.contentWindow;
       var scrollPos = 0;
       try{ scrollPos = win && win.scrollY || 0; }catch(e){}
-      var json = JSON.stringify(DATA);
+      var json = JSON.stringify(mergeFor(device));
       var html = TPL[device].replace(
         /(<script type="application\/json" id="siteData">)[\s\S]*?(<\/script>)/,
         function(_, a, b){ return a + json + b; }
@@ -276,6 +308,8 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     Object.keys(state.docs).forEach(function(k){
       state.docs[k].iframe.style.display = (k===device) ? '' : 'none';
     });
+    refreshActiveData();
+    buildPanel();
   }
 
   function downloadFile(content, filename){
@@ -287,7 +321,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
 
   function exportDevice(device){
-    var json = JSON.stringify(DATA, null, 2);
+    var json = JSON.stringify(mergeFor(device), null, 2);
     var html = TPL[device].replace(
       /(<script type="application\/json" id="siteData">)[\s\S]*?(<\/script>)/,
       function(_, a, b){ return a + json + b; }
@@ -399,20 +433,47 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   /* ---------- 영역1: MD 소개 ---------- */
   function buildMdSection(container){
     container.appendChild(headerEditor('md','타이틀'));
-    [['h','인문 MD'],['p','정치/사회·역사 MD'],['s','과학 MD'],['c','그리고 당신']].forEach(function(pair){
-      var k=pair[0];
+    [['h','인문 MD','친해지기'],['p','정치/사회·역사 MD','친해지기'],['s','과학 MD','친해지기'],['c','그리고 당신','함께하기']].forEach(function(pair){
+      var k=pair[0], defaultBtn=pair[2];
       var card = itemCard(pair[1]);
       card.appendChild(textField('mds.'+k+'.photo', '사진 URL'));
       card.appendChild(textField('mds.'+k+'.n', '이름'));
       card.appendChild(textField('mds.'+k+'.cat', '분야'));
       card.appendChild(textField('mds.'+k+'.intro', '소개', true));
+      card.appendChild(textField('mds.'+k+'.btnLabel', '버튼 텍스트 (기본값: '+defaultBtn+')'));
       card.appendChild(tokenColorField('mds.'+k+'.bg', '카드 배경색', true));
       card.appendChild(tokenColorField('mds.'+k+'.btnBg', '버튼 배경색', true));
-      if(Array.isArray(pget('mds.'+k+'.likes'))){
-        pget('mds.'+k+'.likes').forEach(function(_, li){
-          card.appendChild(textField('mds.'+k+'.likes['+li+'][0]', '좋아요 '+(li+1)+' 질문'));
-          card.appendChild(textField('mds.'+k+'.likes['+li+'][1]', '좋아요 '+(li+1)+' 답'));
+      if(k!=='c'){
+        card.appendChild(hint('"'+defaultBtn+'" 버튼을 누르면 뜨는 팝업에 들어갈 내용이에요. 정해진 형식 없이 원하는 만큼 자유롭게 추가·삭제할 수 있어요.'));
+        var likesWrap = document.createElement('div');
+        card.appendChild(likesWrap);
+        function renderLikes(){
+          likesWrap.innerHTML = '';
+          var arr = pget('mds.'+k+'.likes') || [];
+          arr.forEach(function(_, li){
+            var row2 = itemCard('콘텐츠 '+(li+1));
+            row2.appendChild(textField('mds.'+k+'.likes['+li+'][0]', '제목'));
+            row2.appendChild(textField('mds.'+k+'.likes['+li+'][1]', '내용', true));
+            var delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn ghost';
+            delBtn.textContent='이 항목 삭제'; delBtn.style.margin='0 12px 8px';
+            delBtn.addEventListener('click', function(){
+              pget('mds.'+k+'.likes').splice(li,1);
+              renderLikes(); scheduleRender(true);
+            });
+            row2.appendChild(delBtn);
+            likesWrap.appendChild(row2);
+          });
+        }
+        renderLikes();
+        var addBtn = document.createElement('button'); addBtn.type='button'; addBtn.className='btn ghost';
+        addBtn.textContent='+ 콘텐츠 항목 추가'; addBtn.style.margin='4px 12px 10px';
+        addBtn.addEventListener('click', function(){
+          var arr = pget('mds.'+k+'.likes');
+          if(!Array.isArray(arr)){ arr=[]; pset('mds.'+k+'.likes', arr); }
+          arr.push(['', '']);
+          renderLikes(); scheduleRender(true);
         });
+        card.appendChild(addBtn);
       }
       container.appendChild(card);
     });
@@ -530,6 +591,19 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   function buildSections(){
     var g = group('콘텐츠 영역 관리', true);
+
+    g.appendChild(hint('지금 보고 있는 화면(' + (state.device==='web'?'웹':'모바일') + ')의 콘텐츠(제목·본문·사진·버튼 등)를 다른 화면에 그대로 복사해요. 복사한 뒤에는 각 화면에서 줄바꿈 등을 따로 다듬을 수 있어요. 디자인 마스터(색상/사이즈)와 영역 on-off/순서는 원래부터 웹·모바일이 함께 씁니다.'));
+    var applyRow = document.createElement('div'); applyRow.className='row';
+    var btnApplyWeb = document.createElement('button'); btnApplyWeb.type='button'; btnApplyWeb.className='btn ghost'; btnApplyWeb.textContent='웹에 적용';
+    var btnApplyMobile = document.createElement('button'); btnApplyMobile.type='button'; btnApplyMobile.className='btn ghost'; btnApplyMobile.textContent='모바일에 적용';
+    btnApplyWeb.style.marginRight = '8px';
+    btnApplyWeb.disabled = state.device==='web';
+    btnApplyMobile.disabled = state.device==='mobile';
+    btnApplyWeb.addEventListener('click', function(){ applyContentTo('web'); });
+    btnApplyMobile.addEventListener('click', function(){ applyContentTo('mobile'); });
+    applyRow.appendChild(btnApplyWeb); applyRow.appendChild(btnApplyMobile);
+    g.appendChild(applyRow);
+
     var listWrap = document.createElement('div');
     g.appendChild(listWrap);
     var detailWrap = document.createElement('div');
@@ -585,9 +659,14 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   document.getElementById('tabMobile').addEventListener('click', function(){ switchDevice('mobile'); });
   document.getElementById('btnExport').addEventListener('click', function(){ exportDevice(state.device); });
   document.getElementById('btnReset').addEventListener('click', function(){
-    if(confirm('모든 수정 내용을 초기화할까요?')){
-      DATA = extractData(TPL.web);
+    if(confirm('모든 수정 내용을 초기화할까요? (웹/모바일 모두 초기화됩니다)')){
+      SHARED = pickShared(extractData(TPL.web));
+      CONTENT = {
+        web: stripShared(extractData(TPL.web)),
+        mobile: stripShared(extractData(TPL.mobile))
+      };
       CAT_OPTIONS = null;
+      refreshActiveData();
       buildPanel();
       scheduleRender(true);
     }
