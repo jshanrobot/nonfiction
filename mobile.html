@@ -377,7 +377,7 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 
 /* ---------- 가장 추천하는 오늘의 책: 탭 + 2x2 롤링 ---------- */
 /* 영역4_필터 (전체/인문/역사·문화/과학/정치·사회) */
-.todaytabs{display:flex;gap:8px;overflow-x:auto;margin-top:22px;scrollbar-width:none;padding-bottom:2px}
+.todaytabs{display:flex;gap:8px;overflow-x:auto;margin-top:22px;scrollbar-width:none;padding-bottom:2px;justify-content:center}
 .todaytabs::-webkit-scrollbar{display:none}
 .ttab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:var(--fs-b3);font-weight:700;padding:8px 16px;border-radius:999px}
 .ttab.active{background:var(--tab-active-bg);border-color:var(--tab-active-bg);color:var(--tab-active-ink)}
@@ -426,10 +426,9 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .jlist .jr:last-child{border-bottom:0}
 .jlist dt{margin:0;font-size:var(--fs-b2);font-weight:700;color:var(--body1)}
 .jlist dd{margin:0;font-size:var(--fs-b2);color:var(--body2);line-height:1.6}
-.job .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px dashed #000}
-.job .tabs span{display:block;padding:14px 4px;text-align:center;font-size:12px;line-height:1.4;color:#000;border-left:1px dashed #000}
-.job .tabs span:nth-child(odd){border-left:0}
-.job .tabs span:nth-child(n+3){border-top:1px dashed #000}
+.job .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px dashed #000}
+.job .tabs span{display:block;padding:12px 2px;text-align:center;font-size:10.5px;line-height:1.35;color:#000;border-left:1px dashed #000}
+.job .tabs span:first-child{border-left:0}
 
 footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b3);color:var(--ink-3);border-top:1px solid var(--line)}
 </style>
