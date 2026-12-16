@@ -85,6 +85,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   </div>
   <div class="spacer"></div>
   <button type="button" class="btn ghost" id="btnReset">전체 초기화</button>
+  <button type="button" class="btn ghost" id="btnCopy">HTML 클립보드에 복사</button>
   <button type="button" class="btn primary" id="btnExport">이 화면 HTML 다운로드</button>
 </header>
 <main>
@@ -92,7 +93,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     <div class="guide">
       <b>사용법</b>
       왼쪽 패널에서 값을 바꾸면 오른쪽 미리보기에 바로 반영됩니다. 색상은 모두 디자인 마스터 팔레트 안에서만 고를 수 있어요.
-      완료되면 위의 "HTML 다운로드"로 현재 보고 있는 화면(웹/모바일)의 완성된 파일을 받으세요. 웹/모바일 각각 다운로드해서 저장소에 올려주세요.
+      완료되면 위의 "HTML 다운로드"로 현재 보고 있는 화면(웹/모바일)의 완성된 파일을 받으세요. 웹/모바일 각각 다운로드해서 저장소에 올려주세요. 파일 대신 코드 자체가 필요하면 "HTML 클립보드에 복사"를 눌러 바로 붙여넣을 수 있어요.
     </div>
     <div id="controls"></div>
   </div>
@@ -224,6 +225,10 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       dst.todayInactiveBg = src.todayInactiveBg;
     }else if(secId==='secret'){
       dst.job = JSON.parse(JSON.stringify(src.job));
+      dst.secretDarkBg = src.secretDarkBg;
+      dst.secretDarkInk = src.secretDarkInk;
+      dst.secretLightBg = src.secretLightBg;
+      dst.secretLightInk = src.secretLightInk;
     }
     scheduleRender(true);
     alert(label + ' 화면의 "' + (SECTION_LABELS[secId]||secId) + '"에 적용했어요.');
@@ -346,9 +351,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       bind(jr.querySelector('dt'), 'job.rows['+i+'].dt');
       bind(jr.querySelector('dd'), 'job.rows['+i+'].dd', {multiline:true});
     });
-    doc.querySelectorAll('#infoBody p').forEach(function(p, i){
-      bind(p, 'job.notices['+i+']', {prefix:'· ', multiline:true});
-    });
+    bind(doc.getElementById('infoBody'), 'job.noticeText', {multiline:true});
   }
 
   function switchDevice(device){
@@ -370,13 +373,52 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     setTimeout(function(){ a.remove(); URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  function exportDevice(device){
+  function buildExportHtml(device){
     var json = JSON.stringify(mergeFor(device), null, 2);
-    var html = TPL[device].replace(
+    return TPL[device].replace(
       /(<script type="application\/json" id="siteData">)[\s\S]*?(<\/script>)/,
       function(_, a, b){ return a + json + b; }
     );
-    downloadFile(html, device === 'web' ? 'web.html' : 'mobile.html');
+  }
+
+  function exportDevice(device){
+    downloadFile(buildExportHtml(device), device === 'web' ? 'web.html' : 'mobile.html');
+  }
+
+  function copyDeviceHtml(device){
+    var html = buildExportHtml(device);
+    var done = function(){
+      var btn = document.getElementById('btnCopy'); if(!btn) return;
+      var old = btn.textContent;
+      btn.textContent = '복사했어요!';
+      setTimeout(function(){ btn.textContent = old; }, 1500);
+    };
+    var fail = function(){
+      var btn = document.getElementById('btnCopy'); if(!btn) return;
+      var old = btn.textContent;
+      btn.textContent = '복사 실패(브라우저 권한 확인)';
+      setTimeout(function(){ btn.textContent = old; }, 2000);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(html).then(done, function(){
+        if(copyViaTextarea(html)) done(); else fail();
+      });
+    }else{
+      if(copyViaTextarea(html)) done(); else fail();
+    }
+  }
+
+  function copyViaTextarea(text){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }catch(e){ return false; }
   }
 
   /* ======================= 패널 빌더 ======================= */
@@ -774,6 +816,15 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   /* ---------- 영역5: 리크루팅(job card) ---------- */
   function buildSecretSection(container){
     container.appendChild(headerEditor('secret','타이틀'));
+
+    var colorCard = itemCard('배경색 (진한 부분 / 연한 부분)');
+    colorCard.appendChild(hint('진한 부분은 위쪽 소개 영역, 연한 부분은 그 아래 안내 목록·안내사항 영역이에요.'));
+    colorCard.appendChild(tokenColorField('secretDarkBg', '진한 부분 배경 (기본값: 강조1)', true));
+    colorCard.appendChild(tokenColorField('secretDarkInk', '진한 부분 글자색 (기본값: 텍스트4)', true));
+    colorCard.appendChild(tokenColorField('secretLightBg', '연한 부분 배경 (기본값: 배경1)', true));
+    colorCard.appendChild(tokenColorField('secretLightInk', '연한 부분 글자색 (기본값: 텍스트2)', true));
+    container.appendChild(colorCard);
+
     var jc = itemCard('모집요강 카드');
     jc.appendChild(textField('job.badge', '배지 텍스트'));
     jc.appendChild(textField('job.headline', '헤드라인 (줄바꿈 가능)', true));
@@ -788,11 +839,11 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var tb = itemCard('레트로 탭 (하단 4칸 반복 문구)');
     tb.appendChild(textField('job.tabText', '문구 (줄바꿈 가능)', true));
     container.appendChild(tb);
-    (pget('job.notices')||[]).forEach(function(_, ni){
-      var n = itemCard('안내사항 '+(ni+1));
-      n.appendChild(textField('job.notices['+ni+']', '내용', true));
-      container.appendChild(n);
-    });
+
+    var nc = itemCard('안내사항');
+    nc.appendChild(hint('줄바꿈으로 구분해서 자유롭게 작성하세요. 번호나 기호(·, 1. 등)를 쓰고 싶으면 직접 입력하면 돼요.'));
+    nc.appendChild(textField('job.noticeText', '내용', true));
+    container.appendChild(nc);
   }
 
   var SECTION_LABELS = {md:'영역1 · MD 소개', promo:'영역2 · 프로젝트', read:'영역3 · 읽고 있는 책', today:'영역4 · 오늘의 책', secret:'영역5 · 리크루팅'};
@@ -890,6 +941,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   document.getElementById('tabWeb').addEventListener('click', function(){ switchDevice('web'); });
   document.getElementById('tabMobile').addEventListener('click', function(){ switchDevice('mobile'); });
   document.getElementById('btnExport').addEventListener('click', function(){ exportDevice(state.device); });
+  document.getElementById('btnCopy').addEventListener('click', function(){ copyDeviceHtml(state.device); });
   document.getElementById('btnReset').addEventListener('click', function(){
     if(confirm('모든 수정 내용을 초기화할까요? (웹/모바일 모두 초기화됩니다)')){
       SHARED = pickShared(extractData(TPL.web));
