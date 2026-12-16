@@ -430,8 +430,9 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .jlist .jr:last-child{border-bottom:0}
 .jlist dt{margin:0;font-size:var(--fs-b2);font-weight:700;color:var(--body1)}
 .jlist dd{margin:0;font-size:var(--fs-b2);color:var(--body2);line-height:1.6}
-.job .cta{padding:24px;text-align:center}
-.job .cta .btn{display:inline-block;background:var(--btn1);color:var(--body3);border:0;font-weight:700;font-size:var(--fs-b2);padding:12px 28px;border-radius:999px;text-decoration:none}
+.job .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px dashed #000}
+.job .tabs span{display:block;padding:16px 4px;text-align:center;font-size:12px;line-height:1.4;color:#000;border-left:1px dashed #000}
+.job .tabs span:first-child{border-left:0}
 
 footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b3);color:var(--ink-3);border-top:1px solid var(--line)}
 
@@ -507,7 +508,12 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
       <div class="jr"><dt>가입방법</dt><dd>'가입하기' 버튼을 클릭해 가입</dd></div>
       <div class="jr"><dt>팀비문학의 복지</dt><dd>e교환권, 큐레이션 레터, 강연 초대, 독서모임 등. 2027년 다양한 전용 혜택을 준비중이에요.</dd></div>
     </dl>
-    <div class="cta"><a class="btn" href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener noreferrer">가입하기</a></div>
+    <div class="tabs" aria-hidden="true">
+      <span>책 읽다<br>연락주세요</span>
+      <span>책 읽다<br>연락주세요</span>
+      <span>책 읽다<br>연락주세요</span>
+      <span>책 읽다<br>연락주세요</span>
+    </div>
   </div>
   <div class="infowrap narrow">
     <button type="button" class="infotoggle" id="infoToggle" aria-expanded="false">안내사항 보기 <span class="chev">⌄</span></button>
