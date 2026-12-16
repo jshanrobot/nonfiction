@@ -168,6 +168,14 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var parts = pathParts(path), last = parts.pop();
     var o = parts.reduce(function(o,p){return o[p]}, DATA);
     o[last] = val;
+    // 최상위(object/array가 아닌) 값을 바로 바꿀 때는 DATA가 mergeFor()로 매번 새로
+    // 만들어지는 임시 객체라 CONTENT/SHARED 원본에 값이 반영되지 않는다(중첩 경로는
+    // 참조가 같아서 자동 반영되지만, 최상위 문자열/숫자 값은 복사되기 때문).
+    // 그래서 최상위 키는 원본 저장소에도 같이 써준다.
+    if(o === DATA){
+      if(SHARED_KEYS[last]) SHARED[last] = val;
+      else CONTENT[state.device][last] = val;
+    }
   }
 
   var TOKEN_LABELS = {
@@ -201,6 +209,8 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       dst.goods = JSON.parse(JSON.stringify(src.goods));
     }else if(secId==='read'){
       dst.read = JSON.parse(JSON.stringify(src.read));
+      dst.readLayout = src.readLayout;
+      dst.readInterval = src.readInterval;
       var srcBooks = src.books||[], dstBooks = dst.books||(dst.books=[]);
       (src.read||[]).forEach(function(bid){
         var sb = srcBooks.filter(function(b){return b.id===bid})[0]; if(!sb) return;
@@ -571,21 +581,78 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   /* ---------- 영역3: 읽고 있는 책 ---------- */
   function bookById(id){ return (DATA.books||[]).filter(function(b){return b.id===id})[0]; }
-  function buildReadSection(container){
-    container.appendChild(headerEditor('read','타이틀'));
-    (pget('read')||[]).forEach(function(bid){
-      var b = bookById(bid); if(!b) return;
-      var c = itemCard(b.t+' ('+bid+')');
-      c.appendChild(textField('books.'+bookIndexPath(bid)+'.img', '표지 이미지 URL (비우면 자동)'));
-      c.appendChild(textField('books.'+bookIndexPath(bid)+'.t', '제목'));
-      c.appendChild(textField('books.'+bookIndexPath(bid)+'.author', '저자'));
-      c.appendChild(textField('books.'+bookIndexPath(bid)+'.desc', '서평/설명', true));
-      container.appendChild(c);
-    });
-  }
   function bookIndexPath(bid){
     var idx = (DATA.books||[]).map(function(b){return b.id}).indexOf(bid);
     return '['+idx+']';
+  }
+  function nextBookId(){
+    var nums = (DATA.books||[]).map(function(b){ var m=/^b(\d+)$/.exec(b.id||''); return m?+m[1]:0; });
+    var max = nums.length ? Math.max.apply(null, nums) : 0;
+    return 'b'+(max+1);
+  }
+  function buildReadSection(container){
+    container.appendChild(headerEditor('read','타이틀'));
+
+    var modeCard = itemCard('카드 표시 방식');
+    modeCard.appendChild(selectField('readLayout', '표시 방식', [
+      {value:'list', label:'하단에 나열'},
+      {value:'roll', label:'롤링(한 장씩 보여주고 자동 전환, 영역2와 동일한 화살표 버튼)'}
+    ], false));
+    modeCard.appendChild(numberField('readInterval', '롤링 간격', '초 (롤링을 선택했을 때만 적용돼요)'));
+    container.appendChild(modeCard);
+
+    var listWrap = document.createElement('div');
+    container.appendChild(listWrap);
+
+    function renderBooks(){
+      listWrap.innerHTML = '';
+      (pget('read')||[]).forEach(function(bid, bi){
+        var b = bookById(bid); if(!b) return;
+        var c = itemCard('도서 '+(bi+1));
+        var ip = 'books.'+bookIndexPath(bid);
+        c.appendChild(textField(ip+'.isbn', 'ISBN'));
+        c.appendChild(textField(ip+'.pid', '도서코드'));
+        c.appendChild(textField(ip+'.t', '도서명'));
+        c.appendChild(textField(ip+'.author', '저자명'));
+        c.appendChild(textField(ip+'.publisher', '출판사명'));
+        c.appendChild(textField(ip+'.img', '표지 이미지 URL (비우면 ISBN 기준으로 자동 생성)'));
+        c.appendChild(textField(ip+'.linkUrl', '표지 클릭 링크 URL (비우면 도서코드 기준으로 자동 생성)'));
+        c.appendChild(textField(ip+'.mdLabel', '영역3_콘텐츠_MD명 (비우면 MD 이름이 자동 표시돼요. 사이즈는 본문3)'));
+        c.appendChild(textField(ip+'.title1', '영역3_콘텐츠_타이틀1 (비우면 도서명과 동일하게 표시)'));
+        c.appendChild(textField(ip+'.title2', '영역3_콘텐츠_타이틀2 (비우면 "저자명 ｜ 출판사명"으로 자동 표시)'));
+        c.appendChild(textField(ip+'.desc', '서평/설명', true));
+        var delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn ghost';
+        delBtn.textContent='이 도서 카드 제외'; delBtn.style.margin='0 12px 10px';
+        delBtn.addEventListener('click', function(){
+          var arr = pget('read');
+          var idx = arr.indexOf(bid); if(idx>=0) arr.splice(idx,1);
+          renderBooks(); scheduleRender(true);
+        });
+        c.appendChild(delBtn);
+        listWrap.appendChild(c);
+      });
+    }
+    renderBooks();
+
+    var addBtn = document.createElement('button'); addBtn.type='button'; addBtn.className='btn ghost';
+    addBtn.textContent='+ 도서 카드 추가'; addBtn.style.margin='4px 12px 10px';
+    addBtn.addEventListener('click', function(){
+      var id = nextBookId();
+      var firstCat = (catOptions()[0] && catOptions()[0].value) || 'h';
+      var firstMd = Object.keys(DATA.mds||{})[0] || 'h';
+      var newBook = {
+        id:id, t:'', author:'', publisher:'', isbn:'', pid:'',
+        img:'', linkUrl:'', mdLabel:'', title1:'', title2:'', desc:'',
+        md:firstMd, cat:firstCat, date:''
+      };
+      if(!DATA.books) DATA.books = [];
+      DATA.books.push(newBook);
+      var arr = pget('read');
+      if(!Array.isArray(arr)){ arr=[]; pset('read', arr); }
+      arr.push(id);
+      renderBooks(); scheduleRender(true);
+    });
+    container.appendChild(addBtn);
   }
 
   /* ---------- 영역4: 오늘의 책 ---------- */
