@@ -116,13 +116,24 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
 
   /* ---------- 웹/모바일이 함께 쓰는 값 vs 화면마다 따로 쓰는 콘텐츠 ----------
-     디자인 마스터(색상·타이포그래피)와 영역 on-off/순서, 카테고리 목록은 웹·모바일이
-     항상 같은 값을 공유한다. 그 외(제목/본문 텍스트, 사진, 버튼 등 '콘텐츠')는 화면마다
-     독립적으로 가질 수 있고, "콘텐츠 영역 관리"의 [웹에 적용]/[모바일에 적용] 버튼으로
-     한쪽 화면의 콘텐츠를 다른 쪽으로 1회성 복사할 수 있다. */
-  var SHARED_KEYS = {design:1, sections:1, cats:1, sd:1, sb:1};
-  function pickShared(d){ var o={}; Object.keys(SHARED_KEYS).forEach(function(k){ o[k]=d[k]; }); return o; }
-  function stripShared(d){ var o={}; Object.keys(d).forEach(function(k){ if(!SHARED_KEYS[k]) o[k]=d[k]; }); return o; }
+     컬러 팔레트(design.tokens)와 영역 on-off/순서, 카테고리 목록은 웹·모바일이
+     항상 같은 값을 공유한다. 타이포그래피 사이즈/두께(design.type)는 화면마다
+     다르게 둘 수 있다(모바일은 더 작은 사이즈가 필요하므로). 그 외(제목/본문
+     텍스트, 사진, 버튼 등 '콘텐츠')도 화면마다 독립적으로 가질 수 있고, 각 영역
+     편집 화면의 [이 영역 웹에 적용]/[이 영역 모바일에 적용] 버튼으로 그 영역만
+     다른 쪽으로 1회성 복사할 수 있다(전체를 한번에 덮어쓰지 않도록 영역 단위로
+     만 적용됨). */
+  var SHARED_KEYS = {sections:1, cats:1, sd:1, sb:1}; // design은 tokens만 공유, type은 화면별
+  function pickShared(d){
+    var o={}; Object.keys(SHARED_KEYS).forEach(function(k){ o[k]=d[k]; });
+    o.design = {tokens: d.design && d.design.tokens};
+    return o;
+  }
+  function stripShared(d){
+    var o={}; Object.keys(d).forEach(function(k){ if(!SHARED_KEYS[k] && k!=='design') o[k]=d[k]; });
+    o.design = {type: d.design && d.design.type};
+    return o;
+  }
 
   var SHARED = pickShared(extractData(TPL.web));
   var CONTENT = {
@@ -132,7 +143,10 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   function mergeFor(device){
     var o = {};
     Object.keys(SHARED).forEach(function(k){ o[k] = SHARED[k]; });
-    Object.keys(CONTENT[device]).forEach(function(k){ o[k] = CONTENT[device][k]; });
+    Object.keys(CONTENT[device]).forEach(function(k){
+      if(k==='design'){ o.design = Object.assign({}, o.design, CONTENT[device].design); }
+      else { o[k] = CONTENT[device][k]; }
+    });
     return o;
   }
   var DATA; // 지금 패널에서 편집 중인 화면(state.device)의 공유값+콘텐츠를 합친 뷰
@@ -170,13 +184,37 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   function refreshActiveData(){ DATA = mergeFor(state.device); }
   refreshActiveData();
 
-  function applyContentTo(target){
+  /* 영역 하나(md/promo/read/today/secret)의 콘텐츠만 다른 화면으로 1회성 복사.
+     전체 복사가 아니라 영역 단위로 적용해서, 다른 영역에 이미 따로 입력해둔
+     내용이 실수로 초기화되는 걸 막는다. */
+  function applySectionTo(secId, target){
     var label = target==='web' ? '웹' : '모바일';
     var fromLabel = state.device==='web' ? '웹' : '모바일';
-    if(!confirm('지금 화면(' + fromLabel + ')의 콘텐츠 내용을 ' + label + ' 화면에 그대로 복사할까요?\n' + label + ' 화면에 따로 입력해둔 텍스트·사진·색상은 덮어써집니다. (디자인 마스터와 영역 on-off/순서는 원래부터 웹·모바일이 함께 쓰므로 영향 없음)')) return;
-    CONTENT[target] = JSON.parse(JSON.stringify(CONTENT[state.device]));
+    if(!confirm(fromLabel + ' 화면의 "' + (SECTION_LABELS[secId]||secId) + '" 콘텐츠를 ' + label + ' 화면에 적용할까요?\n' + label + '의 이 영역 내용(텍스트·사진·색상)은 덮어써집니다. 다른 영역은 영향받지 않아요.')) return;
+    var src = CONTENT[state.device], dst = CONTENT[target];
+    var H = src.headers && src.headers[secId];
+    if(H){ if(!dst.headers) dst.headers = {}; dst.headers[secId] = JSON.parse(JSON.stringify(H)); }
+    if(secId==='md'){
+      dst.mds = JSON.parse(JSON.stringify(src.mds));
+    }else if(secId==='promo'){
+      dst.promo = JSON.parse(JSON.stringify(src.promo));
+      dst.goods = JSON.parse(JSON.stringify(src.goods));
+    }else if(secId==='read'){
+      dst.read = JSON.parse(JSON.stringify(src.read));
+      var srcBooks = src.books||[], dstBooks = dst.books||(dst.books=[]);
+      (src.read||[]).forEach(function(bid){
+        var sb = srcBooks.filter(function(b){return b.id===bid})[0]; if(!sb) return;
+        var clone = JSON.parse(JSON.stringify(sb));
+        var di = dstBooks.map(function(b){return b.id}).indexOf(bid);
+        if(di>=0) dstBooks[di] = clone; else dstBooks.push(clone);
+      });
+    }else if(secId==='today'){
+      dst.books = JSON.parse(JSON.stringify(src.books));
+    }else if(secId==='secret'){
+      dst.job = JSON.parse(JSON.stringify(src.job));
+    }
     scheduleRender(true);
-    alert(label + ' 화면에 적용했어요. 이제 ' + label + ' 탭으로 가서 줄바꿈 등을 그 화면에 맞게 따로 다듬을 수 있어요.');
+    alert(label + ' 화면의 "' + (SECTION_LABELS[secId]||secId) + '"에 적용했어요.');
   }
 
   function scheduleRender(immediate){
@@ -483,14 +521,43 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   function buildPromoSection(container){
     container.appendChild(headerEditor('promo','타이틀'));
     var memo = itemCard('롤링 사진 + 메모');
+    memo.appendChild(tokenColorField('promo.memoBg', '메모 배경색 (기본값: 배경2)', true));
     memo.appendChild(textField('promo.t', '메모 타이틀1'));
     memo.appendChild(textField('promo.sub', '메모 타이틀2'));
     memo.appendChild(textField('promo.d', '메모 본문', true));
+    memo.appendChild(textField('promo.btnText', '버튼 텍스트'));
     memo.appendChild(textField('promo.u', '버튼 링크 URL'));
     memo.appendChild(tokenColorField('promo.btnBg', '버튼 배경색', true));
-    (pget('promo.gallery')||[]).forEach(function(_, gi){
-      memo.appendChild(textField('promo.gallery['+gi+']', '롤링 사진 '+(gi+1)+' URL'));
+    memo.appendChild(tokenColorField('promo.navBg', '좌우 화살표 배경색 (기본값: 배경2)', true));
+
+    var galleryWrap = document.createElement('div');
+    memo.appendChild(galleryWrap);
+    function renderGallery(){
+      galleryWrap.innerHTML = '';
+      var arr = pget('promo.gallery') || [];
+      arr.forEach(function(_, gi){
+        var row2 = itemCard('롤링 사진 '+(gi+1));
+        row2.appendChild(textField('promo.gallery['+gi+']', 'URL'));
+        var delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn ghost';
+        delBtn.textContent='이 사진 삭제'; delBtn.style.margin='0 12px 8px';
+        delBtn.addEventListener('click', function(){
+          pget('promo.gallery').splice(gi,1);
+          renderGallery(); scheduleRender(true);
+        });
+        row2.appendChild(delBtn);
+        galleryWrap.appendChild(row2);
+      });
+    }
+    renderGallery();
+    var addGalleryBtn = document.createElement('button'); addGalleryBtn.type='button'; addGalleryBtn.className='btn ghost';
+    addGalleryBtn.textContent='+ 롤링 사진 추가'; addGalleryBtn.style.margin='4px 12px 10px';
+    addGalleryBtn.addEventListener('click', function(){
+      var arr = pget('promo.gallery');
+      if(!Array.isArray(arr)){ arr=[]; pset('promo.gallery', arr); }
+      arr.push('');
+      renderGallery(); scheduleRender(true);
     });
+    memo.appendChild(addGalleryBtn);
     container.appendChild(memo);
     (pget('goods')||[]).forEach(function(_, gi){
       var g = itemCard('굿즈 카드 '+(gi+1));
@@ -565,6 +632,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   function buildDesignMaster(){
     var g = group('디자인 마스터 — 타이포그래피', false);
+    g.appendChild(hint('지금 보고 있는 화면(' + (state.device==='web'?'웹':'모바일') + ') 기준이에요. 웹/모바일은 사이즈·두께를 서로 다르게 가질 수 있어요(화면을 전환하면 그 화면의 값이 보여요). 컬러는 아래 팔레트에서 웹·모바일이 공통으로 사용합니다.'));
     [['h1','제목1'],['h2','제목2'],['b1','본문1'],['b2','본문2'],['b3','본문3']].forEach(function(pair){
       var key=pair[0], label=pair[1];
       var sub = group(label, false);
@@ -591,18 +659,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   function buildSections(){
     var g = group('콘텐츠 영역 관리', true);
-
-    g.appendChild(hint('지금 보고 있는 화면(' + (state.device==='web'?'웹':'모바일') + ')의 콘텐츠(제목·본문·사진·버튼 등)를 다른 화면에 그대로 복사해요. 복사한 뒤에는 각 화면에서 줄바꿈 등을 따로 다듬을 수 있어요. 디자인 마스터(색상/사이즈)와 영역 on-off/순서는 원래부터 웹·모바일이 함께 씁니다.'));
-    var applyRow = document.createElement('div'); applyRow.className='row';
-    var btnApplyWeb = document.createElement('button'); btnApplyWeb.type='button'; btnApplyWeb.className='btn ghost'; btnApplyWeb.textContent='웹에 적용';
-    var btnApplyMobile = document.createElement('button'); btnApplyMobile.type='button'; btnApplyMobile.className='btn ghost'; btnApplyMobile.textContent='모바일에 적용';
-    btnApplyWeb.style.marginRight = '8px';
-    btnApplyWeb.disabled = state.device==='web';
-    btnApplyMobile.disabled = state.device==='mobile';
-    btnApplyWeb.addEventListener('click', function(){ applyContentTo('web'); });
-    btnApplyMobile.addEventListener('click', function(){ applyContentTo('mobile'); });
-    applyRow.appendChild(btnApplyWeb); applyRow.appendChild(btnApplyMobile);
-    g.appendChild(applyRow);
+    g.appendChild(hint('각 영역을 "편집"으로 연 다음, 그 영역 안의 [이 영역 웹에 적용]/[이 영역 모바일에 적용] 버튼으로 해당 영역의 콘텐츠만 다른 화면에 복사할 수 있어요(전체가 아니라 그 영역만 적용되므로 다른 영역에 입력해둔 내용은 안전합니다). 색상 팔레트와 영역 on-off/순서는 원래부터 웹·모바일이 함께 씁니다.'));
 
     var listWrap = document.createElement('div');
     g.appendChild(listWrap);
@@ -640,6 +697,16 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     function renderDetail(secId){
       detailWrap.innerHTML = '';
       var box = group(SECTION_LABELS[secId]+' 상세 편집', true);
+      var applyRow = document.createElement('div'); applyRow.className='row';
+      var bW = document.createElement('button'); bW.type='button'; bW.className='btn ghost'; bW.textContent='이 영역 웹에 적용';
+      var bM = document.createElement('button'); bM.type='button'; bM.className='btn ghost'; bM.textContent='이 영역 모바일에 적용';
+      bW.style.marginRight = '8px';
+      bW.disabled = state.device==='web';
+      bM.disabled = state.device==='mobile';
+      bW.addEventListener('click', function(){ applySectionTo(secId,'web'); });
+      bM.addEventListener('click', function(){ applySectionTo(secId,'mobile'); });
+      applyRow.appendChild(bW); applyRow.appendChild(bM);
+      box.appendChild(applyRow);
       SECTION_BUILDERS[secId](box);
       detailWrap.appendChild(box);
     }
