@@ -128,7 +128,9 @@
       "t": "길을 찾는 책 도덕경",
       "md": "h",
       "cat": "h",
-      "img": ""
+      "img": "",
+      "author": "저자명",
+      "date": "12.1"
     },
     {
       "id": "b2",
@@ -137,7 +139,9 @@
       "t": "티무르 승전기",
       "md": "h",
       "cat": "c",
-      "img": ""
+      "img": "",
+      "author": "저자명",
+      "date": "12.3"
     },
     {
       "id": "b3",
@@ -146,7 +150,9 @@
       "t": "고대 이집트의 밤하늘",
       "md": "s",
       "cat": "s",
-      "img": ""
+      "img": "",
+      "author": "저자명",
+      "date": "12.5"
     },
     {
       "id": "b4",
@@ -155,7 +161,9 @@
       "t": "넥스트 씽킹",
       "md": "s",
       "cat": "s",
-      "img": ""
+      "img": "",
+      "author": "저자명",
+      "date": "12.8"
     },
     {
       "id": "b5",
@@ -197,7 +205,9 @@
       "t": "4·3, 아카이브로 본 역사",
       "md": "c",
       "cat": "c",
-      "img": ""
+      "img": "",
+      "author": "저자명",
+      "date": "12.10"
     }
   ],
   "placeholderCovers": [
@@ -370,6 +380,7 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .rinfo.expanded .readmore{position:static;background:none;padding-top:10px;justify-content:flex-start}
 
 /* ---------- 가장 추천하는 오늘의 책: 탭 + 3x2 롤링 ---------- */
+/* 영역4_필터 (전체/인문/역사·문화/과학/정치·사회) */
 .todaytabs{display:flex;gap:8px;overflow-x:auto;justify-content:center;margin-top:22px;scrollbar-width:none;padding-bottom:2px}
 .todaytabs::-webkit-scrollbar{display:none}
 .ttab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:var(--fs-b3);font-weight:700;padding:8px 16px;border-radius:999px}
@@ -378,14 +389,20 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .todaypager{display:flex;overflow:hidden;scroll-snap-type:x mandatory}
 .todaypage{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:repeat(var(--today-cols),minmax(0,1fr));gap:16px}
 .card{background:var(--today-card-bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+/* 영역4_표지 */
 .cover{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:16px;overflow:hidden}
 .cover .tile{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center}
 .cover .tile span{font-weight:900;font-size:var(--fs-b3);line-height:1.3;color:var(--blue-deep);position:relative;z-index:1}
 .cover img{position:relative;z-index:2;height:100%;width:auto;max-width:100%;object-fit:contain;box-shadow:0 8px 18px rgba(0,0,0,.22);border-radius:3px}
 .cbody{padding:12px 12px 14px;flex:1;min-width:0}
+/* 영역4_콘텐츠_선정일 (예: 과학 · 12.1 선정) */
 .cbody .tag{font-size:var(--fs-b3);font-weight:700;color:var(--blue)}
-.cbody h3{margin:4px 0 2px;font-size:var(--fs-b3);line-height:1.35}
-.cbody p{margin:6px 0 0;font-size:var(--fs-b3);color:var(--ink-2)}
+/* 영역4_콘텐츠_타이틀1 (도서명) */
+.cbody h3{margin:4px 0 2px;font-size:var(--fs-b1);line-height:1.35}
+/* 영역4_콘텐츠_타이틀2 (저자명) */
+.cbody .au{display:block;margin:2px 0 0;font-size:var(--fs-b3);color:var(--ink-3)}
+/* 영역4_콘텐츠_콘텐츠 (본문) */
+.cbody p{margin:6px 0 0;font-size:var(--fs-b2);color:var(--ink-2)}
 .tctl{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
 .arr{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blue);font-size:20px;line-height:1}
 .arr:disabled{opacity:.35;cursor:default}
@@ -622,8 +639,9 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
     }
   });
 
-  /* ---------- 오늘의 책: 탭(전체/인문/역사·문화/과학/정치·사회) + 3x2 롤링 ---------- */
+  /* ---------- 영역4: 필터(전체/인문/역사·문화/과학/정치·사회) + 3x2 롤링 ---------- */
   var CATS=DATA.cats;
+  var CATLABEL={};CATS.forEach(function(c){CATLABEL[c[0]]=c[1]});
   (function(){
     var tabsBox=$('#todayTabs'),pager=$('#todayPager'),dots=$('#todayDots'),PER=6;
     function renderPages(list){
@@ -635,8 +653,12 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
         var page=el('div','todaypage');
         group.forEach(function(b,gi){
           var idx=pi*PER+gi,c=el('article','card');c.appendChild(coverBox(b,idx,'cover'));
-          var body=el('div','cbody');body.appendChild(el('div','tag',MDS[b.md].e+' '+MDS[b.md].n+' 추천'));
-          body.appendChild(el('h3','',b.t));body.appendChild(el('p','',b.td||SD));c.appendChild(body);
+          var body=el('div','cbody');
+          body.appendChild(el('div','tag',(CATLABEL[b.cat]||'')+' · '+(b.date||'')+' 선정'));
+          body.appendChild(el('h3','',b.t));
+          body.appendChild(el('div','au',b.author||'저자명'));
+          body.appendChild(el('p','',b.td||SD));
+          c.appendChild(body);
           page.appendChild(c);
         });
         pager.appendChild(page);
