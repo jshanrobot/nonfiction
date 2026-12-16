@@ -276,7 +276,6 @@
   --btn-bg:var(--btn1); --btn-ink:var(--bg2);
   --today-card-bg:var(--bg2); --today-cols:3;
   --tab-active-bg:var(--btn1); --tab-active-ink:var(--bg2);
-  --secret-bg1:var(--ac1); --secret-bg2:var(--btn1); --secret-ink:var(--bg2); --secret-btn-bg:var(--bg2); --secret-btn-ink:var(--ac1); --secret-radius:24px;
   --info-bg:var(--bg1); --info-ink:var(--body2);
 }
 *{box-sizing:border-box}
@@ -420,9 +419,19 @@ dialog.mddlg::backdrop{background:rgba(17,17,17,.45)}
 .infobody p:last-child{margin-bottom:0}
 
 /* ---------- 시크릿 (안내사항 보기와 동일한 폭) ---------- */
-.secret{margin-top:26px;background:linear-gradient(160deg,var(--secret-bg1),var(--secret-bg2));color:var(--secret-ink);border-radius:var(--secret-radius);padding:48px 36px;text-align:center}
-.secret h2{color:var(--secret-ink)}.secret .sub{color:var(--secret-ink);opacity:.9}
-.secret .btn{display:inline-block;margin-top:20px;background:var(--secret-btn-bg);color:var(--secret-btn-ink);border:0;font-weight:700;font-size:var(--fs-b3);padding:12px 26px;border-radius:999px}
+/* 영역5: 모집요강 카드 (배지-헤드라인-리드 / 지원자격·기간·방법·복지 / CTA) */
+.job{max-width:720px;margin:26px auto 0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--bg2)}
+.job .jh{background:var(--ac1);color:var(--body3);padding:28px 24px;text-align:center}
+.job .jh .jbadge{display:inline-block;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 14px;font-size:var(--fs-b3);font-weight:700;margin-bottom:12px}
+.job .jh .jheadline{margin:0;font-size:var(--fs-h2);font-weight:var(--fw-h2);line-height:1.4}
+.job .jh .jlead{margin:10px 0 0;font-size:var(--fs-b2);font-weight:var(--fw-b2)}
+.jlist{margin:0;padding:0 24px}
+.jlist .jr{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.jlist .jr:last-child{border-bottom:0}
+.jlist dt{margin:0;font-size:var(--fs-b2);font-weight:700;color:var(--body1)}
+.jlist dd{margin:0;font-size:var(--fs-b2);color:var(--body2);line-height:1.6}
+.job .cta{padding:24px;text-align:center}
+.job .cta .btn{display:inline-block;background:var(--btn1);color:var(--body3);border:0;font-weight:700;font-size:var(--fs-b2);padding:12px 28px;border-radius:999px;text-decoration:none}
 
 footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b3);color:var(--ink-3);border-top:1px solid var(--line)}
 
@@ -431,6 +440,7 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
   .goods2,.todaypage{grid-template-columns:repeat(2,1fr)}
   .rd{flex-direction:column}
   .rcover{width:100%;aspect-ratio:3/4}
+  .jlist .jr{grid-template-columns:1fr;gap:4px}
 }
 </style>
 </head>
@@ -482,12 +492,22 @@ footer{margin-top:64px;padding-block:28px;text-align:center;font-size:var(--fs-b
 </section>
 
 <section id="secret">
-  <div class="secret narrow">
-    <div class="emoji">🤫</div>
-    <h2>TEAM-비문학, 리크루팅!</h2>
-    <p class="subtitle">지금 바로 팀비문학에 가입해보세요!</p>
-    <p class="sub"><div>탐구하고 연결하며&nbsp;</div><div>인식의 범위를 넓히는 독자들.</div><div>팀비문학의 일원이 되어주세요.&nbsp;</div><div><br></div><div>＊ 지원자격 :&nbsp;&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">비문학 도서를 사랑하는 독자.&nbsp;</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">＊</span><span style="background-color: rgba(0, 0, 0, 0);">&nbsp;&nbsp;</span>가입기간 :&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">2026년 12월 16일 ~ 2027년 1월 10일</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">＊</span><span style="background-color: rgba(0, 0, 0, 0);">&nbsp;&nbsp;</span>가입방법 :&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">'가입하기' 버튼을 클릭해 가입</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">＊</span><span style="background-color: rgba(0, 0, 0, 0);">&nbsp;</span>팀비문학의 복지 :</div><div>&nbsp;<span style="background-color: rgba(0, 0, 0, 0);">e교환권, 큐레이션 레터, 강연 초대, 독서모임 등&nbsp;</span></div><div><span style="background-color: rgba(0, 0, 0, 0);">2027년 다양한 전용 혜택을 준비중이에요.</span></div><div><br></div></p>
-    <a class="btn" href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener noreferrer">가입하기</a>
+  <div class="emoji" style="text-align:center">🤫</div>
+  <h2>TEAM-비문학, 리크루팅!</h2>
+  <p class="subtitle">지금 바로 팀비문학에 가입해보세요!</p>
+  <div class="job narrow">
+    <div class="jh">
+      <small class="jbadge">[TEAM 비문학] 팀원 모집 공고</small>
+      <h4 class="jheadline">탐구하고 연결하며<br>인식의 범위를 넓히는 독자들.</h4>
+      <p class="jlead">팀비문학의 일원이 되어주세요.</p>
+    </div>
+    <dl class="jlist">
+      <div class="jr"><dt>지원자격</dt><dd>비문학 도서를 사랑하는 독자.</dd></div>
+      <div class="jr"><dt>가입기간</dt><dd>2026년 12월 16일 ~ 2027년 1월 10일</dd></div>
+      <div class="jr"><dt>가입방법</dt><dd>'가입하기' 버튼을 클릭해 가입</dd></div>
+      <div class="jr"><dt>팀비문학의 복지</dt><dd>e교환권, 큐레이션 레터, 강연 초대, 독서모임 등. 2027년 다양한 전용 혜택을 준비중이에요.</dd></div>
+    </dl>
+    <div class="cta"><a class="btn" href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener noreferrer">가입하기</a></div>
   </div>
   <div class="infowrap narrow">
     <button type="button" class="infotoggle" id="infoToggle" aria-expanded="false">안내사항 보기 <span class="chev">⌄</span></button>
