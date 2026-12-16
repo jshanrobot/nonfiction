@@ -547,8 +547,16 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   /* ---------- 히어로 ---------- */
   function buildHeroSection(container){
+    var bc = itemCard('상단 배너 이미지');
+    bc.appendChild(hint('맨 위, 제목보다도 위에 나오는 배너예요. 이미지 URL을 비우면 배너 전체가 자동으로 숨겨져요. 웹 화면과 모바일 화면에 서로 다른 이미지를 넣을 수 있어요.'));
+    bc.appendChild(textField('topBanner.img', '배너 이미지 URL'));
+    bc.appendChild(textField('topBanner.alt', '대체 텍스트(alt)'));
+    if(state.device==='web'){
+      bc.appendChild(textField('topBanner.bg', '배경색 영역에 깔리는 이미지 URL (선택, 비워도 됨)'));
+    }
+    container.appendChild(bc);
     container.appendChild(headerEditor('hero','타이틀'));
-    container.appendChild(hint('히어로는 큰 제목(H1) 한 줄 + 설명 문구만 있는 인트로 영역이에요. 상단의 GIF 배너(header.gif/header_m.gif)는 파일이 없으면 자동으로 숨겨져요.'));
+    container.appendChild(hint('히어로는 큰 제목(H1) 한 줄 + 설명 문구만 있는 인트로 영역이에요.'));
   }
 
   /* ---------- MD 소개(플립 카드) ---------- */
