@@ -19,7 +19,7 @@ ADMIN_HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TEAM 비문학.zip 관리도구 2 (신규 디자인)</title>
+<title>TEAM 비문학.zip 관리도구 2</title>
 <style>
 :root{--bg:#F4F6FB;--panel:#FFFFFF;--line:#E3E8F2;--ink:#16213B;--ink-2:#5B6782;--accent:#2F6FED;--accent-ink:#FFFFFF}
 *{box-sizing:border-box}
@@ -75,7 +75,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 </head>
 <body>
 <header class="top">
-  <h1>📚 TEAM 비문학.zip 관리도구 2 (신규 디자인)</h1>
+  <h1>📚 TEAM 비문학.zip 관리도구 2</h1>
   <div class="devtabs">
     <button type="button" id="tabWeb" class="active">웹</button>
     <button type="button" id="tabMobile">모바일</button>
@@ -116,7 +116,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
      그 외(헤더 텍스트, MD·다이어리·굿즈·도서·모집요강 콘텐츠, design.type)는
      화면마다 독립적으로 가질 수 있고, 각 영역의 [이 영역 ...에 적용] 버튼으로
      그 영역만 1회성 복사할 수 있다. */
-  var SHARED_KEYS = {sections:1};
+  var SHARED_KEYS = {sections:1, cats:1, sd:1, sb:1};
   function pickShared(d){
     var o={}; Object.keys(SHARED_KEYS).forEach(function(k){ o[k]=d[k]; });
     o.design = {tokens: d.design && d.design.tokens};
@@ -206,8 +206,8 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     }else if(secId==='today'){
       dst.books = JSON.parse(JSON.stringify(src.books));
       dst.today = JSON.parse(JSON.stringify(src.today));
-    }else if(secId==='job'){
-      dst.job = JSON.parse(JSON.stringify(src.job));
+    }else if(secId==='secret'){
+      dst.secret = JSON.parse(JSON.stringify(src.secret));
     }
     scheduleRender(true);
     alert(label + ' 화면의 "' + (SECTION_LABELS[secId]||secId) + '"에 적용했어요.');
@@ -249,8 +249,104 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       var d = state.docs[device];
       if(!d) return;
       if(d.scrollPos){ try{ ifr.contentWindow.scrollTo(0, d.scrollPos); }catch(e){} }
+      try{ enableInlineEditing(ifr.contentDocument); }catch(e){}
     });
     return ifr;
+  }
+
+  /* ---------- 미리보기 화면에서 직접 클릭해 텍스트 수정(기존 admin과 동일한 방식) ---------- */
+  function enableInlineEditing(doc){
+    var style = doc.createElement('style');
+    style.textContent =
+      '[data-ax]{outline:1px dashed transparent;cursor:text;border-radius:3px}'+
+      '[data-ax]:hover{outline-color:#2F6FED}'+
+      '[data-ax]:focus{outline:2px solid #2F6FED;outline-offset:1px}';
+    doc.head.appendChild(style);
+
+    function readWithBreaks(node){
+      var out = '';
+      node.childNodes.forEach(function(n){
+        if(n.nodeType===3){ out += n.nodeValue; }
+        else if(n.nodeName==='BR'){ out += '\n'; }
+        else if(n.nodeName==='DIV' || n.nodeName==='P'){ if(out) out += '\n'; out += readWithBreaks(n); }
+        else { out += n.textContent; }
+      });
+      return out;
+    }
+
+    function bind(el, path, opt){
+      if(!el || !path) return;
+      el.setAttribute('contenteditable','true');
+      el.setAttribute('data-ax', path);
+      el.addEventListener('input', function(){
+        var v = (opt && opt.multiline) ? readWithBreaks(el) : el.textContent;
+        if(opt && opt.prefix && v.indexOf(opt.prefix)===0) v = v.slice(opt.prefix.length);
+        pset(path, v);
+        refreshPanelInputs(path);
+      });
+      el.addEventListener('blur', function(){ scheduleRender(true); });
+      el.addEventListener('keydown', function(e){ if(e.key==='Enter' && !(opt && opt.multiline)){ e.preventDefault(); el.blur(); } });
+    }
+
+    function bookIdx(bid){ return (DATA.books||[]).map(function(b){return b.id}).indexOf(bid); }
+
+    /* 히어로 */
+    bind(doc.querySelector('#hero h1'), 'headers.hero.title');
+
+    /* MD 소개: 인문/정치사회/과학 플립카드 소개문 + 추천(그리고 당신) 카드 */
+    var MDKEYS = ['h','p','s'];
+    doc.querySelectorAll('#mdList .fc .mdi').forEach(function(mdi, i){
+      var k = MDKEYS[i]; if(!k) return;
+      bind(mdi.querySelector('h3'), 'mds.'+k+'.intro', {multiline:true});
+    });
+    var recCard = doc.querySelector('#mdList .mdc.rec .mdi');
+    if(recCard){
+      bind(recCard.querySelector('h3'), 'mds.c.n');
+      bind(recCard.querySelector('.au'), 'mds.c.intro', {multiline:true});
+    }
+
+    /* 다이어리: 연간 피쳐 타이틀/요약 + 미니 카드 */
+    doc.querySelectorAll('#featBox .fv').forEach(function(fv, i){
+      bind(fv.querySelector('.fvh h3'), 'year.feat['+i+'].t');
+      bind(fv.querySelector('.fvh p'), 'year.feat['+i+'].d');
+    });
+    doc.querySelectorAll('#miniBox .mini').forEach(function(mini, i){
+      bind(mini.querySelector('.mt b'), 'year.minis['+i+'].t');
+      bind(mini.querySelector('.mt .d'), 'year.minis['+i+'].d');
+    });
+
+    /* 굿즈 */
+    doc.querySelectorAll('#goodsBox .good').forEach(function(card, gi){
+      bind(card.querySelector('b'), 'goods['+gi+'][0]');
+      bind(card.querySelector('p'), 'goods['+gi+'][2]', {multiline:true});
+    });
+
+    /* 영역3: 읽고 있는 책 */
+    doc.querySelectorAll('#readList .rd[data-book-id]').forEach(function(rd){
+      var idx = bookIdx(rd.getAttribute('data-book-id')); if(idx<0) return;
+      bind(rd.querySelector('.rinfo h3'), 'books['+idx+'].t');
+      bind(rd.querySelector('.rinfo .au'), 'books['+idx+'].author');
+      bind(rd.querySelector('.rinfo .rbody'), 'books['+idx+'].desc', {multiline:true});
+    });
+
+    /* 영역4: 오늘의 책 */
+    doc.querySelectorAll('#todayPager .card').forEach(function(card){
+      var bidEl = card.querySelector('[data-book-id]'); if(!bidEl) return;
+      var idx = bookIdx(bidEl.getAttribute('data-book-id')); if(idx<0) return;
+      bind(card.querySelector('.cbody h3'), 'books['+idx+'].t');
+      bind(card.querySelector('.cbody .au'), 'books['+idx+'].author');
+      var ps = card.querySelectorAll('.cbody p');
+      bind(ps[ps.length-1], 'books['+idx+'].td', {multiline:true});
+    });
+
+    /* 영역5: 모집 요강(리크루팅) */
+    bind(doc.getElementById('jobBadge'), 'secret.badge');
+    bind(doc.getElementById('jobLead'), 'secret.lead', {multiline:true});
+    doc.querySelectorAll('#jobList .jr').forEach(function(jr, i){
+      bind(jr.querySelector('dt'), 'secret.rows['+i+'].dt');
+      bind(jr.querySelector('dd'), 'secret.rows['+i+'].dd', {multiline:true});
+    });
+    bind(doc.getElementById('infoBody'), 'secret.noticeText', {multiline:true});
   }
 
   function switchDevice(device){
@@ -334,6 +430,14 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
   function hint(text){ var h=document.createElement('div'); h.className='hint'; h.textContent=text; return h; }
 
+  function refreshPanelInputs(path){
+    var val = pget(path);
+    document.querySelectorAll('[data-path="'+path.replace(/"/g,'\\"')+'"]').forEach(function(el){
+      if(document.activeElement===el) return;
+      el.value = (val==null?'':val);
+    });
+  }
+
   function textField(path, labelText, multiline){
     var r = row(labelText);
     var input = document.createElement(multiline?'textarea':'input');
@@ -393,7 +497,22 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     {value:'h', label:'인문'}, {value:'p', label:'정치/사회'},
     {value:'s', label:'과학'}, {value:'c', label:'역사/문화'}
   ];
+  var CAT_OPTIONS = null; // filled once DATA is known
+  function catOptions(){
+    if(!CAT_OPTIONS) CAT_OPTIONS = (DATA.cats||[]).filter(function(c){return c[0]!=='all'}).map(function(c){return {value:c[0], label:c[1]}});
+    return CAT_OPTIONS;
+  }
 
+  var TEXT_SIZE_OPTIONS = [
+    {value:'h1', label:'제목1'}, {value:'h2', label:'제목2'},
+    {value:'b1', label:'본문1'}, {value:'b2', label:'본문2'}, {value:'b3', label:'본문3'}
+  ];
+  function textColorField(path, labelText){
+    var opts = ['text1','text2','text3','text4'].map(function(k){
+      return {value:k, label: TOKEN_LABELS[k] + ' (' + (DATA.design.tokens[k]||'') + ')'};
+    });
+    return selectField(path, labelText, opts, true);
+  }
   function headerEditor(secId, labelPrefix){
     var wrap = document.createElement('div');
     wrap.appendChild(textField('headers.'+secId+'.emoji', labelPrefix+' 이모지'));
@@ -402,6 +521,9 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     wrap.appendChild(hint('타이틀 텍스트 안에 있는 문구를 그대로 입력하면 그 부분만 형광펜처럼 강조돼요. 비워두면 강조 없음.'));
     wrap.appendChild(tokenColorField('headers.'+secId+'.hl.color', labelPrefix+' 하이라이트 컬러', false));
     wrap.appendChild(textField('headers.'+secId+'.subtitle', labelPrefix+' 서브타이틀 (줄바꿈 가능)', true));
+    wrap.appendChild(hint('아래 두 항목은 이 영역의 서브타이틀 글자에 적용돼요. 비워두면 디자인마스터의 기본값을 따라요.'));
+    wrap.appendChild(textColorField('headers.'+secId+'.textColor', labelPrefix+' 서브타이틀 글자색 (텍스트1~4)'));
+    wrap.appendChild(selectField('headers.'+secId+'.textSize', labelPrefix+' 서브타이틀 글자 크기', TEXT_SIZE_OPTIONS, true));
     return wrap;
   }
 
@@ -595,11 +717,25 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     return 'b'+(max+1);
   }
   function makeBlankBook2(id, cat, md){
-    return {id:id, t:'', author:'', publisher:'', isbn:'', pid:'', img:'', linkUrl:'', md:md, cat:cat, date:'', readBody:''};
+    return {
+      id:id, t:'', author:'', publisher:'', isbn:'', pid:'',
+      img:'', linkUrl:'', mdLabel:'', title1:'', title2:'', desc:'',
+      todayTitle1:'', todayTitle2:'', todayBg:'', readBg:'', td:'',
+      md:md, cat:cat, date:''
+    };
   }
 
   function buildReadSection2(container){
     container.appendChild(headerEditor('read','타이틀'));
+
+    var modeCard = itemCard('카드 표시 방식');
+    modeCard.appendChild(selectField('readLayout', '표시 방식', [
+      {value:'list', label:'하단에 나열'},
+      {value:'roll', label:'롤링(한 장씩 보여주고 자동 전환, 화살표 버튼)'}
+    ], false));
+    modeCard.appendChild(numberField('readInterval', '롤링 간격', '초 (롤링을 선택했을 때만 적용돼요)'));
+    container.appendChild(modeCard);
+
     var listWrap = document.createElement('div');
     container.appendChild(listWrap);
     function renderBooks(){
@@ -608,14 +744,19 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
         var b = bookById(bid); if(!b) return;
         var c = itemCard('도서 '+(bi+1));
         var ip = 'books.'+bookIndexPath(bid);
+        c.appendChild(tokenColorField(ip+'.readBg', '카드 배경색', true));
         c.appendChild(textField(ip+'.isbn', 'ISBN'));
         c.appendChild(textField(ip+'.pid', '도서코드'));
         c.appendChild(textField(ip+'.t', '도서명'));
         c.appendChild(textField(ip+'.author', '저자명'));
+        c.appendChild(textField(ip+'.publisher', '출판사명'));
         c.appendChild(textField(ip+'.img', '표지 이미지 URL (비우면 ISBN 기준으로 자동 생성)'));
         c.appendChild(textField(ip+'.linkUrl', '표지/도서보기 링크 URL (비우면 도서코드 기준으로 자동 생성)'));
         c.appendChild(selectField(ip+'.md', '읽는 사람(MD)', Object.keys(DATA.mds||{}).filter(function(k){return k!=='c'}).map(function(k){return {value:k, label:DATA.mds[k].n}}), false));
-        c.appendChild(textField(ip+'.readBody', '서평(목록에는 400자까지만 보이고, 전체 보기 팝업에서 전부 보여요)', true));
+        c.appendChild(textField(ip+'.mdLabel', 'MD명 라벨 (비우면 "MD이름 추천"으로 자동 표시)'));
+        c.appendChild(textField(ip+'.title1', '타이틀1 (비우면 도서명과 동일하게 표시)'));
+        c.appendChild(textField(ip+'.title2', '타이틀2 (비우면 "저자명 ｜ 출판사명"으로 자동 표시)'));
+        c.appendChild(textField(ip+'.desc', '서평/설명(영역 안에서 스크롤로 전부 보여요)', true));
         c.appendChild(delButton('이 도서 카드 제외', function(){
           var arr = pget('read');
           var idx = arr.indexOf(bid); if(idx>=0) arr.splice(idx,1);
@@ -627,8 +768,9 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     renderBooks();
     container.appendChild(addButton('+ 도서 카드 추가', function(){
       var id = nextBookId();
+      var firstCat = (catOptions()[0] && catOptions()[0].value) || 'h';
       var firstMd = Object.keys(DATA.mds||{}).filter(function(k){return k!=='c'})[0] || 'h';
-      var newBook = makeBlankBook2(id, 'h', firstMd);
+      var newBook = makeBlankBook2(id, firstCat, firstMd);
       if(!DATA.books) DATA.books = [];
       DATA.books.push(newBook);
       var arr = pget('read');
@@ -640,7 +782,60 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   function buildTodaySection2(container){
     container.appendChild(headerEditor('today','타이틀'));
-    container.appendChild(hint('선정일(날짜)이 최신인 책부터 보여줘요. 12권이 넘으면 "전체보기" 버튼과 팝업이 자동으로 나타나요.'));
+
+    var colorCard = itemCard('필터 버튼 색상');
+    colorCard.appendChild(hint('클릭(활성화)된 버튼의 글자색은 항상 텍스트4로 고정돼요.'));
+    colorCard.appendChild(tokenColorField('todayActiveBg', '활성화된 버튼 배경 (기본값: 버튼1)', true));
+    colorCard.appendChild(tokenColorField('todayInactiveBg', '활성화되지 않은 버튼 배경 (기본값: 배경1)', true));
+    container.appendChild(colorCard);
+
+    var bulkCard = itemCard('표 붙여넣기로 일괄 추가');
+    bulkCard.appendChild(hint('스프레드시트에서 "ISBN, 도서코드, 도서명, 저자명, 출판사명, 분야명" 6개 열을 그대로 복사해서 아래 칸에 붙여넣고 버튼을 누르면, 입력한 순서 그대로 맨 위에 도서 카드가 추가돼요. 분야명은 "인문/역사·문화/과학/정치·사회/예술·대중문화" 중 하나로 적어주세요(비슷하게만 적어도 자동으로 매칭돼요). 헤더 행(열 이름이 그대로 적힌 첫 줄)이 섞여 있어도 자동으로 무시돼요.'));
+    var bulkTa = document.createElement('textarea'); bulkTa.rows=5; bulkTa.style.boxSizing='border-box'; bulkTa.style.margin='0 12px'; bulkTa.style.width='calc(100% - 24px)';
+    bulkTa.placeholder='9791141691998\tS000000479333\t도서명\t저자명\t출판사명\t인문';
+    bulkCard.appendChild(bulkTa);
+    var bulkMsg = hint(''); bulkMsg.style.margin='6px 12px 0';
+    bulkCard.appendChild(bulkMsg);
+    var bulkBtn = document.createElement('button'); bulkBtn.type='button'; bulkBtn.className='btn ghost';
+    bulkBtn.textContent='표 내용 맨 위에 일괄 추가'; bulkBtn.style.margin='8px 12px 10px';
+    bulkBtn.addEventListener('click', function(){
+      var catMap = {};
+      (DATA.cats||[]).forEach(function(c){
+        if(c[0]==='all') return;
+        catMap[c[1]] = c[0];
+        catMap[c[1].replace(/[\s·\/]/g,'')] = c[0];
+      });
+      var lines = bulkTa.value.split(/\r?\n/).map(function(l){return l.replace(/\s+$/,'')}).filter(function(l){return l.trim()!==''});
+      var newIds = [];
+      lines.forEach(function(line){
+        var cells = line.indexOf('\t')>=0 ? line.split('\t') : line.split(',');
+        cells = cells.map(function(c){return (c==null?'':String(c)).trim()});
+        if(/^isbn$/i.test(cells[0]||'')) return;
+        var isbn=cells[0]||'', pid=cells[1]||'', t=cells[2]||'', author=cells[3]||'', publisher=cells[4]||'', catRaw=(cells[5]||'').trim();
+        if(!isbn && !pid && !t) return;
+        var cat = catMap[catRaw] || catMap[catRaw.replace(/[\s·\/]/g,'')] || (catOptions()[0]&&catOptions()[0].value) || 'h';
+        var firstMd = Object.keys(DATA.mds||{}).filter(function(k){return k!=='c'})[0] || 'h';
+        var id = nextBookId();
+        var nb = makeBlankBook2(id, cat, firstMd);
+        nb.isbn=isbn; nb.pid=pid; nb.t=t; nb.author=author; nb.publisher=publisher;
+        if(!DATA.books) DATA.books = [];
+        DATA.books.push(nb);
+        newIds.push(id);
+      });
+      if(newIds.length){
+        var arr = pget('today');
+        if(!Array.isArray(arr)){ arr=[]; pset('today', arr); }
+        for(var i=newIds.length-1;i>=0;i--) arr.unshift(newIds[i]);
+        bulkTa.value='';
+        bulkMsg.textContent=newIds.length+'권을 맨 위에 추가했어요.';
+        renderBooks(); scheduleRender(true);
+      }else{
+        bulkMsg.textContent='추가할 수 있는 행을 찾지 못했어요. 탭(또는 쉼표)으로 구분된 ISBN·도서코드·도서명·저자명·출판사명·분야명 순서인지 확인해주세요.';
+      }
+    });
+    bulkCard.appendChild(bulkBtn);
+    container.appendChild(bulkCard);
+
     var listWrap = document.createElement('div');
     container.appendChild(listWrap);
     function renderBooks(){
@@ -649,16 +844,19 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
         var b = bookById(bid); if(!b) return;
         var c = itemCard('도서 '+(bi+1));
         var ip = 'books.'+bookIndexPath(bid);
+        c.appendChild(tokenColorField(ip+'.todayBg', '카드 배경색 (기본값: 배경1)', true));
         c.appendChild(textField(ip+'.isbn', 'ISBN'));
         c.appendChild(textField(ip+'.pid', '도서코드'));
         c.appendChild(textField(ip+'.t', '도서명'));
         c.appendChild(textField(ip+'.author', '저자명'));
         c.appendChild(textField(ip+'.publisher', '출판사명'));
-        c.appendChild(selectField(ip+'.cat', '분야명', MD_CAT_OPTIONS, false));
+        c.appendChild(selectField(ip+'.cat', '분야명', catOptions(), false));
         c.appendChild(textField(ip+'.img', '표지 이미지 URL (비우면 ISBN 기준으로 자동 생성)'));
         c.appendChild(textField(ip+'.linkUrl', '표지 클릭 링크 URL (비우면 도서코드 기준으로 자동 생성)'));
-        c.appendChild(textField(ip+'.date', '선정일 (예: 12.1, 최신순 정렬 기준)'));
-        c.appendChild(textField(ip+'.readBody', '한 줄 소개(카드 하단, 비워도 됨)', true));
+        c.appendChild(textField(ip+'.todayTitle1', '타이틀1 (비우면 도서명과 동일하게 표시)'));
+        c.appendChild(textField(ip+'.todayTitle2', '타이틀2 (비우면 "저자명 ｜ 출판사명"으로 자동 표시)'));
+        c.appendChild(textField(ip+'.date', '선정일 (예: 12.1)'));
+        c.appendChild(textField(ip+'.td', '한 줄 소개(카드 하단, 비워도 됨)', true));
         c.appendChild(delButton('이 도서 카드 제외', function(){
           var arr = pget('today');
           var idx = arr.indexOf(bid); if(idx>=0) arr.splice(idx,1);
@@ -670,8 +868,9 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     renderBooks();
     container.appendChild(addButton('+ 도서 카드 추가', function(){
       var id = nextBookId();
+      var firstCat = (catOptions()[0] && catOptions()[0].value) || 'h';
       var firstMd = Object.keys(DATA.mds||{}).filter(function(k){return k!=='c'})[0] || 'h';
-      var newBook = makeBlankBook2(id, 'h', firstMd);
+      var newBook = makeBlankBook2(id, firstCat, firstMd);
       if(!DATA.books) DATA.books = [];
       DATA.books.push(newBook);
       var arr = pget('today');
@@ -681,24 +880,33 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     }));
   }
 
-  /* ---------- 모집 요강 ---------- */
-  function buildJobSection2(container){
-    container.appendChild(headerEditor('job','타이틀'));
+  /* ---------- 영역5: 리크루팅(모집 요강 카드) ---------- */
+  function buildSecretSection2(container){
+    container.appendChild(headerEditor('secret','타이틀'));
+
+    var colorCard = itemCard('배경색 (진한 부분 / 연한 부분)');
+    colorCard.appendChild(hint('진한 부분은 위쪽 소개 영역, 연한 부분은 그 아래 안내 목록·안내사항 영역이에요.'));
+    colorCard.appendChild(tokenColorField('secretDarkBg', '진한 부분 배경 (기본값: 강조1)', true));
+    colorCard.appendChild(tokenColorField('secretDarkInk', '진한 부분 글자색 (기본값: 텍스트4)', true));
+    colorCard.appendChild(tokenColorField('secretLightBg', '연한 부분 배경 (기본값: 배경1)', true));
+    colorCard.appendChild(tokenColorField('secretLightInk', '연한 부분 글자색 (기본값: 텍스트2)', true));
+    container.appendChild(colorCard);
+
     var jc = itemCard('모집요강 카드');
-    jc.appendChild(textField('job.badge', '배지 텍스트'));
-    jc.appendChild(textField('job.headline', '헤드라인 (줄바꿈 가능)', true));
-    jc.appendChild(textField('job.lead', '리드 문구', true));
+    jc.appendChild(textField('secret.badge', '배지 텍스트'));
+    jc.appendChild(textField('secret.headline', '헤드라인 (줄바꿈 가능)', true));
+    jc.appendChild(textField('secret.lead', '리드 문구', true));
     container.appendChild(jc);
     var rowsWrap = document.createElement('div');
     container.appendChild(rowsWrap);
     function renderRows(){
       rowsWrap.innerHTML = '';
-      (pget('job.rows')||[]).forEach(function(_, ri){
+      (pget('secret.rows')||[]).forEach(function(_, ri){
         var r = itemCard('안내 행 '+(ri+1));
-        r.appendChild(textField('job.rows['+ri+'].dt', '라벨'));
-        r.appendChild(textField('job.rows['+ri+'].dd', '내용', true));
+        r.appendChild(textField('secret.rows['+ri+'].dt', '라벨'));
+        r.appendChild(textField('secret.rows['+ri+'].dd', '내용', true));
         r.appendChild(delButton('이 행 삭제', function(){
-          pget('job.rows').splice(ri,1);
+          pget('secret.rows').splice(ri,1);
           renderRows(); scheduleRender(true);
         }));
         rowsWrap.appendChild(r);
@@ -706,33 +914,29 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     }
     renderRows();
     container.appendChild(addButton('+ 안내 행 추가', function(){
-      var arr = pget('job.rows');
-      if(!Array.isArray(arr)){ arr=[]; pset('job.rows', arr); }
+      var arr = pget('secret.rows');
+      if(!Array.isArray(arr)){ arr=[]; pset('secret.rows', arr); }
       arr.push({dt:'',dd:''});
       renderRows(); scheduleRender(true);
     }));
 
     var tb = itemCard('점선 하단 탭 (4칸 반복 문구)');
-    tb.appendChild(textField('job.tabText', '문구 (줄바꿈 가능)', true));
+    tb.appendChild(textField('secret.tabText', '문구 (줄바꿈 가능)', true));
     container.appendChild(tb);
 
-    var ac = itemCard('가입하기 버튼');
-    ac.appendChild(textField('job.applyUrl', '링크 URL (비우면 버튼이 비활성화돼요)'));
-    container.appendChild(ac);
-
     var nc = itemCard('안내사항');
-    nc.appendChild(hint('줄바꿈으로 구분해서 자유롭게 작성하세요.'));
-    nc.appendChild(textField('job.noticeText', '내용', true));
+    nc.appendChild(hint('줄바꿈으로 구분해서 자유롭게 작성하세요. "안내사항 보기"를 눌러야 펼쳐지는 아코디언 영역이에요.'));
+    nc.appendChild(textField('secret.noticeText', '내용', true));
     container.appendChild(nc);
   }
 
   var SECTION_LABELS = {
     hero:'히어로', md:'MD 소개', year:'다이어리', goods:'굿즈',
-    read:'읽고 있는 책', today:'오늘의 책', job:'모집 요강'
+    read:'읽고 있는 책', today:'오늘의 책', secret:'모집 요강'
   };
   var SECTION_BUILDERS = {
     hero:buildHeroSection, md:buildMdSection2, year:buildYearSection, goods:buildGoodsSection2,
-    read:buildReadSection2, today:buildTodaySection2, job:buildJobSection2
+    read:buildReadSection2, today:buildTodaySection2, secret:buildSecretSection2
   };
 
   function buildDesignMaster(){
