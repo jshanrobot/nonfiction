@@ -183,8 +183,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     hl1:'하이라이트1',hl2:'하이라이트2',hl3:'하이라이트3',
     ac1:'강조1',ac2:'강조2',ac3:'강조3',
     btn1:'버튼1',btn2:'버튼2',btn3:'버튼3',
-    title1:'타이틀1',title2:'타이틀2',
-    body1:'본문1',body2:'본문2',body3:'본문3'
+    text1:'텍스트1',text2:'텍스트2',text3:'텍스트3',text4:'텍스트4'
   };
   var TOKEN_KEYS = Object.keys(TOKEN_LABELS);
 
@@ -699,14 +698,12 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
 
   function buildDesignMaster(){
     var g = group('디자인 마스터 — 타이포그래피', false);
-    g.appendChild(hint('지금 보고 있는 화면(' + (state.device==='web'?'웹':'모바일') + ') 기준이에요. 웹/모바일은 사이즈·두께를 서로 다르게 가질 수 있어요(화면을 전환하면 그 화면의 값이 보여요). 컬러는 아래 팔레트에서 웹·모바일이 공통으로 사용합니다.'));
+    g.appendChild(hint('지금 보고 있는 화면(' + (state.device==='web'?'웹':'모바일') + ') 기준이에요. 웹/모바일은 사이즈·두께를 서로 다르게 가질 수 있어요(화면을 전환하면 그 화면의 값이 보여요). 텍스트 컬러는 사이즈/두께와 분리해서 아래 "컬러 팔레트"의 텍스트1~4에서 따로 관리해요(같은 글자인데 사이즈 기준과 컬러 기준이 서로 다른 경우가 있어서 헷갈리지 않도록 나눴어요).'));
     [['h1','제목1'],['h2','제목2'],['b1','본문1'],['b2','본문2'],['b3','본문3']].forEach(function(pair){
       var key=pair[0], label=pair[1];
       var sub = group(label, false);
       sub.appendChild(numberField('design.type.'+key+'.size', '사이즈', 'px'));
       sub.appendChild(weightSelect('design.type.'+key+'.weight', '두께'));
-      var colorPath = ({h1:'design.tokens.title1', h2:'design.tokens.title2', b1:'design.tokens.body1', b2:'design.tokens.body2', b3:'design.tokens.body3'})[key];
-      sub.appendChild(colorHexField(colorPath, '컬러'));
       g.appendChild(sub);
     });
     host.appendChild(g);
@@ -716,8 +713,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
      ['hl1','하이라이트1'],['hl2','하이라이트2'],['hl3','하이라이트3'],
      ['ac1','강조1'],['ac2','강조2'],['ac3','강조3'],
      ['btn1','버튼1'],['btn2','버튼2'],['btn3','버튼3'],
-     ['title1','타이틀1'],['title2','타이틀2'],
-     ['body1','본문1'],['body2','본문2'],['body3','본문3']
+     ['text1','텍스트1'],['text2','텍스트2'],['text3','텍스트3'],['text4','텍스트4']
     ].forEach(function(pair){
       g2.appendChild(colorHexField('design.tokens.'+pair[0], pair[1]));
     });
