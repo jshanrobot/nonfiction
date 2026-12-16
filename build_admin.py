@@ -151,16 +151,24 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
   }
 
   function doRender(){
+    var panel = document.getElementById('panel');
+    var panelScroll = panel ? panel.scrollTop : 0;
     ['web','mobile'].forEach(function(device){
       var d = state.docs[device];
       if(!d || !d.iframe) return;
+      var win = d.iframe.contentWindow;
+      var scrollPos = 0;
+      try{ scrollPos = win && win.scrollY || 0; }catch(e){}
       var json = JSON.stringify(DATA);
       var html = TPL[device].replace(
         /(<script type="application\/json" id="siteData">)[\s\S]*?(<\/script>)/,
         function(_, a, b){ return a + json + b; }
       );
+      d.scrollPos = scrollPos;
       d.iframe.srcdoc = html;
     });
+    // 좌측 패널 자체는 다시 그리지 않지만, 혹시 모를 스크롤 튐을 막기 위해 위치를 고정.
+    if(panel) requestAnimationFrame(function(){ panel.scrollTop = panelScroll; });
   }
 
   function makeFrame(device){
@@ -168,7 +176,12 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     ifr.className = 'preview-frame ' + (device==='mobile' ? 'mobileframe' : 'webframe');
     ifr.style.display = device === state.device ? '' : 'none';
     document.getElementById('previewHost').appendChild(ifr);
-    state.docs[device] = {iframe: ifr};
+    state.docs[device] = {iframe: ifr, scrollPos: 0};
+    ifr.addEventListener('load', function(){
+      var d = state.docs[device];
+      if(!d || !d.scrollPos) return;
+      try{ ifr.contentWindow.scrollTo(0, d.scrollPos); }catch(e){}
+    });
     return ifr;
   }
 
