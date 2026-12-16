@@ -198,12 +198,25 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       '[data-ax]:focus{outline:2px solid #2F6FED;outline-offset:1px}';
     doc.head.appendChild(style);
 
+    // contenteditable 안의 <br>/<div> 줄바꿈을 \n 으로 되살려서 읽어온다
+    // (el.textContent 는 <br> 을 무시하고 이어붙여버려서 줄바꿈이 사라짐)
+    function readWithBreaks(node){
+      var out = '';
+      node.childNodes.forEach(function(n){
+        if(n.nodeType===3){ out += n.nodeValue; }
+        else if(n.nodeName==='BR'){ out += '\n'; }
+        else if(n.nodeName==='DIV' || n.nodeName==='P'){ if(out) out += '\n'; out += readWithBreaks(n); }
+        else { out += n.textContent; }
+      });
+      return out;
+    }
+
     function bind(el, path, opt){
       if(!el || !path) return;
       el.setAttribute('contenteditable','true');
       el.setAttribute('data-ax', path);
       el.addEventListener('input', function(){
-        var v = el.textContent;
+        var v = (opt && opt.multiline) ? readWithBreaks(el) : el.textContent;
         if(opt && opt.prefix && v.indexOf(opt.prefix)===0) v = v.slice(opt.prefix.length);
         pset(path, v);
         refreshPanelInputs(path);
@@ -246,7 +259,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     });
 
     bind(doc.getElementById('jobBadge'), 'job.badge');
-    bind(doc.getElementById('jobLead'), 'job.lead');
+    bind(doc.getElementById('jobLead'), 'job.lead', {multiline:true});
     doc.querySelectorAll('#jobList .jr').forEach(function(jr, i){
       bind(jr.querySelector('dt'), 'job.rows['+i+'].dt');
       bind(jr.querySelector('dd'), 'job.rows['+i+'].dd', {multiline:true});
@@ -392,7 +405,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       card.appendChild(textField('mds.'+k+'.photo', '사진 URL'));
       card.appendChild(textField('mds.'+k+'.n', '이름'));
       card.appendChild(textField('mds.'+k+'.cat', '분야'));
-      card.appendChild(textField('mds.'+k+'.intro', '소개'));
+      card.appendChild(textField('mds.'+k+'.intro', '소개', true));
       card.appendChild(tokenColorField('mds.'+k+'.bg', '카드 배경색', true));
       card.appendChild(tokenColorField('mds.'+k+'.btnBg', '버튼 배경색', true));
       if(Array.isArray(pget('mds.'+k+'.likes'))){
@@ -411,7 +424,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var memo = itemCard('롤링 사진 + 메모');
     memo.appendChild(textField('promo.t', '메모 타이틀1'));
     memo.appendChild(textField('promo.sub', '메모 타이틀2'));
-    memo.appendChild(textField('promo.d', '메모 본문'));
+    memo.appendChild(textField('promo.d', '메모 본문', true));
     memo.appendChild(textField('promo.u', '버튼 링크 URL'));
     memo.appendChild(tokenColorField('promo.btnBg', '버튼 배경색', true));
     (pget('promo.gallery')||[]).forEach(function(_, gi){
@@ -422,7 +435,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
       var g = itemCard('굿즈 카드 '+(gi+1));
       g.appendChild(textField('goods['+gi+'][1]', '이미지 URL'));
       g.appendChild(textField('goods['+gi+'][0]', '타이틀'));
-      g.appendChild(textField('goods['+gi+'][2]', '설명'));
+      g.appendChild(textField('goods['+gi+'][2]', '설명', true));
       g.appendChild(tokenColorField('goods['+gi+'][3]', '카드 배경색', true));
       container.appendChild(g);
     });
@@ -468,7 +481,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     var jc = itemCard('모집요강 카드');
     jc.appendChild(textField('job.badge', '배지 텍스트'));
     jc.appendChild(textField('job.headline', '헤드라인 (줄바꿈 가능)', true));
-    jc.appendChild(textField('job.lead', '리드 문구'));
+    jc.appendChild(textField('job.lead', '리드 문구', true));
     container.appendChild(jc);
     (pget('job.rows')||[]).forEach(function(_, ri){
       var r = itemCard('안내 행 '+(ri+1));
@@ -481,7 +494,7 @@ footer.note{font-size:11.5px;color:#97A0B8;padding:10px 16px 30px}
     container.appendChild(tb);
     (pget('job.notices')||[]).forEach(function(_, ni){
       var n = itemCard('안내사항 '+(ni+1));
-      n.appendChild(textField('job.notices['+ni+']', '내용'));
+      n.appendChild(textField('job.notices['+ni+']', '내용', true));
       container.appendChild(n);
     });
   }
